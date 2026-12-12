@@ -20,7 +20,7 @@ pub fn build(b: *std.Build) void {
     const mod = b.addModule(
         "pydistr",
         .{
-            .root_source_file = b.path("src/distr.zig"),
+            .root_source_file = b.path("src/pymodule.zig"),
             .target = target,
             .optimize = optimize,
             .single_threaded = true,
@@ -31,7 +31,7 @@ pub fn build(b: *std.Build) void {
     );
 
     const lib = b.addLibrary(.{
-        .name = "pymodule_distr",
+        .name = "pydistr",
         .linkage = .dynamic,
         // .version = .{ .major = 0, .minor = 1, .patch = 0 },
         .root_module = mod,

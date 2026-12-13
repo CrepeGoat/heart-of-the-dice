@@ -24,40 +24,38 @@ def _kdn(k: int, n: int) -> np.array:
     return _poly(coeffs, k)
 
 
-def roll_kdn_drophigh_km1(k: int, n: int) -> SequenceWithOffset:
-    result = roll_kdn_droplow_km1(k, n)
+def roll_kdn_drophigh_km1(n: int, drop: int) -> SequenceWithOffset:
+    result = roll_kdn_droplow_km1(n, drop)
     result.seq = np.flip(result.seq)
     return result
 
 
-def roll_kdn_droplow_km1(k: int, n: int) -> SequenceWithOffset:
-    if k < 1:
-        raise ValueError("k >= 1")
-    return SequenceWithOffset(seq=_kdn_droplow_km1(k, n), offset=1)
+def roll_kdn_droplow_km1(n: int, drop: int) -> SequenceWithOffset:
+    return SequenceWithOffset(seq=_kdn_droplow_km1(n, drop), offset=1)
 
 
-def _kdn_droplow_km1(k: int, n: int) -> np.array:
+def _kdn_droplow_km1(n: int, drop: int) -> np.array:
+    k = drop + 1
     coeffs = np.zeros(n, dtype=np.int64)
     coeffs[:k] = np.array([_eulerian_number(k, i) for i in range(k)])[:n]
 
     return _poly(coeffs, k)
 
 
-def roll_kdn_drophigh_km2(k: int, n: int) -> SequenceWithOffset:
-    result = roll_kdn_droplow_km2(k, n)
+def roll_kdn_drophigh_km2(n: int, drop: int) -> SequenceWithOffset:
+    result = roll_kdn_droplow_km2(n, drop)
     result.seq = np.flip(result.seq)
     return result
 
 
-def roll_kdn_droplow_km2(k: int, n: int) -> SequenceWithOffset:
-    if k < 2:
-        raise ValueError("k >= 2")
-    return SequenceWithOffset(seq=_kdn_droplow_km2(k, n), offset=2)
+def roll_kdn_droplow_km2(n: int, drop: int) -> SequenceWithOffset:
+    return SequenceWithOffset(seq=_kdn_droplow_km2(n, drop), offset=2)
 
 
-def _kdn_droplow_km2(k, n):
-    if k == 2:
+def _kdn_droplow_km2(n: int, drop: int):
+    if drop == 0:
         raise NotImplementedError("TODO implement 2dn drop 2 case")
+    k = drop + 2
     scaled_eulers_km1 = k * np.array(
         [_eulerian_number(k - 1, i) for i in range(k - 1)], dtype=np.int64
     )

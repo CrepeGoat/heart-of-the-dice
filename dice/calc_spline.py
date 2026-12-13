@@ -3,12 +3,11 @@ import math
 
 import numpy as np
 
-from dice import calc
 from dice.calc import SequenceWithOffset
 
 
 def roll_kdn(k: int, n: int) -> SequenceWithOffset:
-    return SequenceWithOffset(seq=_kdn(k, n).astype(np.uint64), offset=k)
+    return SequenceWithOffset(seq=_kdn(k, n), offset=k)
 
 
 def _kdn(k: int, n: int) -> np.array:
@@ -22,7 +21,7 @@ def _kdn(k: int, n: int) -> np.array:
     # Note: there are FEWER return values than coefficients; this is intentional
     coeffs[::n] = kp1_choose_i_alt[: len(coeffs[::n])]
 
-    return _poly(coeffs, k)
+    return _poly(coeffs, k).astype(np.uint64)
 
 
 def roll_kdn_drophigh_km1(n: int, drop: int) -> SequenceWithOffset:
@@ -74,7 +73,7 @@ def _kdn_droplow_km2(n: int, drop: int):
     coeffs = _poly(abs_coeffs_init, k)
     coeffs[1::2] *= -1
     coeffs[n : n + k - 1] -= scaled_eulers_km1[: n - 1]
-    return _poly(coeffs, k)
+    return _poly(coeffs, k).astype(np.uint64)
 
 
 def roll_kdn_drophigh(n: int, keep: int, drop: int) -> SequenceWithOffset:
@@ -84,31 +83,46 @@ def roll_kdn_drophigh(n: int, keep: int, drop: int) -> SequenceWithOffset:
 
 
 def roll_kdn_droplow(n: int, keep: int, drop: int) -> SequenceWithOffset:
+    return SequenceWithOffset(seq=_kdn_droplow(n, keep, drop), offset=keep)
+
+
+def _kdn_droplow(n: int, keep: int, drop: int) -> np.array:
     assert keep > 0
     assert drop > 0
 
-    dice_count = keep + drop
-    result = calc.roll_1dn(0)
+    count_dice = keep + drop
+    result = np.zeros(keep * (n - 1) + 1, dtype=np.uint64)
 
     for max_val in range(1, n + 1):
-        f = max_val**dice_count - sum(
-            math.comb(dice_count, r) * (max_val - 1) ** (dice_count - r)
-            for r in range(keep)
+        f = max_val**count_dice - sum(
+            math.comb(count_dice, count_max_dice)
+            * (max_val - 1) ** (count_dice - count_max_dice)
+            for count_max_dice in range(keep)
         )
+        b = (max_val - 1) ** (drop + 1)
 
-        for j in range(keep):
-            if max_val == n and j > 0:
+        for count_sub_max_dice in range(keep):
+            if max_val == n and count_sub_max_dice > 0:
                 break
 
-            weight = math.comb(dice_count, j) * f
-            distr = calc.roll_0() if j == 0 else roll_kdn(j, n - max_val)
-            result = result.consolidate(distr.bias_by(keep * max_val) * weight)
+            if count_sub_max_dice == 0:
+                seq = np.ones(1, dtype=np.uint64)
+            else:
+                seq = _kdn(count_sub_max_dice, n - max_val)
 
-            if j + 1 < keep:
+            start = keep * (max_val - 1) + count_sub_max_dice
+            result[start : start + len(seq)] += (
+                math.comb(count_dice, count_sub_max_dice) * f * seq
+            )
+
+            if count_sub_max_dice + 1 < keep:
                 f = (
                     f
-                    + math.comb(dice_count - j - 1, keep - j - 1)
-                    * ((max_val - 1) ** (drop + 1))
+                    + math.comb(
+                        count_dice - count_sub_max_dice - 1,
+                        keep - count_sub_max_dice - 1,
+                    )
+                    * b
                 ) // max_val
 
     return result

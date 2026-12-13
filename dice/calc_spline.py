@@ -77,39 +77,41 @@ def _kdn_droplow_km2(n: int, drop: int):
     return _poly(coeffs, k)
 
 
-def roll_kdn_droplow(n: int, keep: int, drop: int) -> SequenceWithOffset:
-    result = roll_kdn_drophigh(n, keep, drop)
+def roll_kdn_drophigh(n: int, keep: int, drop: int) -> SequenceWithOffset:
+    result = roll_kdn_droplow(n, keep, drop)
     result.seq = np.flip(result.seq)
     return result
 
 
-def roll_kdn_drophigh(n: int, keep: int, drop: int) -> SequenceWithOffset:
+def roll_kdn_droplow(n: int, keep: int, drop: int) -> SequenceWithOffset:
     assert keep > 0
     assert drop > 0
+
     dice_count = keep + drop
+    result = calc.roll_1dn(0)
 
-    dp1 = [calc.roll_0()] + [calc.roll_1dn(0) for _ in range(dice_count)]
-    dp2 = [calc.roll_1dn(0) for _ in range(dice_count + 1)]
     for max_val in range(1, n + 1):
-        dp2, dp1 = dp1, dp2
+        f = max_val**dice_count - sum(
+            math.comb(dice_count, r) * (max_val - 1) ** (dice_count - r)
+            for r in range(keep)
+        )
 
-        dp1[0] = calc.roll_0()
-        for sub_dice_count in range(1, dice_count + 1):
-            sub_drop = sub_dice_count - keep
-            if sub_drop <= 0:
-                dp1[sub_dice_count] = roll_kdn(sub_dice_count, max_val)
-                continue
+        for j in range(keep):
+            if max_val == n and j > 0:
+                break
 
-            dp1[sub_dice_count] = calc.roll_1dn(0)
-            for sub_max_val_count in range(sub_dice_count + 1):
-                keep_max = max(0, sub_max_val_count - sub_drop)
+            weight = math.comb(dice_count, j) * f
+            distr = calc.roll_0() if j == 0 else roll_kdn(j, n - max_val)
+            result = result.consolidate(distr.bias_by(keep * max_val) * weight)
 
-                dp1[sub_dice_count] = dp1[sub_dice_count].consolidate(
-                    dp2[sub_dice_count - sub_max_val_count].bias_by(keep_max * max_val)
-                    * math.comb(sub_dice_count, sub_max_val_count)
-                )
+            if j + 1 < keep:
+                f = (
+                    f
+                    + math.comb(dice_count - j - 1, keep - j - 1)
+                    * ((max_val - 1) ** (drop + 1))
+                ) // max_val
 
-    return dp1[-1]
+    return result
 
 
 def _poly(coeffs, k):

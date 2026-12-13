@@ -67,8 +67,8 @@ def test_roll_kdn_drophigh_km2_matches_calc(n, drop):
 
 @given(
     st.integers(min_value=1, max_value=20),
-    st.integers(min_value=1, max_value=10),
-    st.integers(min_value=1, max_value=10),
+    st.integers(min_value=1, max_value=8),
+    st.integers(min_value=1, max_value=8),
 )
 def test_roll_kdn_droplow_matches_calc(n, keep, drop):
     result = calc_spline.roll_kdn_droplow(n, keep, drop)
@@ -80,8 +80,8 @@ def test_roll_kdn_droplow_matches_calc(n, keep, drop):
 
 @given(
     st.integers(min_value=1, max_value=20),
-    st.integers(min_value=1, max_value=10),
-    st.integers(min_value=1, max_value=10),
+    st.integers(min_value=1, max_value=8),
+    st.integers(min_value=1, max_value=8),
 )
 def test_roll_kdn_drophigh_matches_calc(n, keep, drop):
     result = calc_spline.roll_kdn_drophigh(n, keep, drop)

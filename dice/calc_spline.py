@@ -100,10 +100,7 @@ def _poly(coeffs, k):
 
 
 def _poly_inv(values, k):
-    result = np.copy(values)
-    for _ in range(k):
-        result[1:] = np.diff(result)
-    return result
+    return np.diff(values, k, prepend=np.zeros(k, dtype=values.dtype))
 
 
 def _polynomial_inv_state_machine(init_state: np.array) -> Iterable[int]:

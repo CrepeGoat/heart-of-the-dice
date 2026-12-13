@@ -71,9 +71,9 @@ class SequenceWithOffset:
         return SequenceWithOffset(seq=self.seq / self.seq.sum(), offset=self.offset)
 
 
-def roll_k_droplow(roll_1: SequenceWithOffset, k: int, drop: int):
+def roll_k_droplow(roll_1: SequenceWithOffset, keep: int, drop: int):
     roll_1.seq = np.flip(roll_1.seq)
-    result = roll_k_drophigh(roll_1, k, drop)
+    result = roll_k_drophigh(roll_1, keep, drop)
 
     roll_1.seq = np.flip(roll_1.seq)
     result.seq = np.flip(result.seq)
@@ -81,27 +81,28 @@ def roll_k_droplow(roll_1: SequenceWithOffset, k: int, drop: int):
     return result
 
 
-def roll_k_drophigh(roll_1: SequenceWithOffset, k: int, drop: int):
+def roll_k_drophigh(roll_1: SequenceWithOffset, keep: int, drop: int):
     assert drop > 0
-    k_total = k + drop
+    dice_count = keep + drop
 
-    dp1 = [roll_0()] + [roll_1dn(0) for _ in range(k_total)]
-    dp2 = [None for _ in range(k_total + 1)]
-    for n in range(1, len(roll_1.seq) + 1):
+    dp1 = [roll_0()] + [roll_1dn(0) for _ in range(dice_count)]
+    dp2 = [None for _ in range(dice_count + 1)]
+    for i_max_val in range(len(roll_1.seq)):
         dp2, dp1 = dp1, dp2
-        # dp2[i] := roll_k_drophigh(roll_1[:n-1], k=i, drop=clip(i - k))
-        # dp1[i] <= roll_k_drophigh(roll_1[:n], k=i, drop=clip(i - k))
+        max_val = roll_1.offset + i_max_val
 
         dp1[0] = roll_0()
-        for i in range(1, k_total + 1):
-            drop_i = max(0, i - k)
+        for sub_dice_count in range(1, dice_count + 1):
+            sub_drop = max(0, sub_dice_count - keep)
 
-            dp1[i] = roll_1dn(0)
-            for j in range(i + 1):
-                dp1[i] = dp1[i].consolidate(
-                    dp2[i - j].bias_by(max(0, j - drop_i) * (n - 1 + roll_1.offset))
-                    * math.comb(i, j)
-                    * (roll_1.seq[n - 1] ** j)
+            dp1[sub_dice_count] = roll_1dn(0)
+            for sub_max_val_count in range(sub_dice_count + 1):
+                keep_max = max(0, sub_max_val_count - sub_drop)
+
+                dp1[sub_dice_count] = dp1[sub_dice_count].consolidate(
+                    dp2[sub_dice_count - sub_max_val_count].bias_by(keep_max * max_val)
+                    * math.comb(sub_dice_count, sub_max_val_count)
+                    * (roll_1.seq[i_max_val] ** sub_max_val_count)
                 )
 
     return dp1[-1]

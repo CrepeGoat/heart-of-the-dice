@@ -124,7 +124,7 @@ def test_d2_roll_k_droplow_all_but_1(drop):
     roll_1 = calc.roll_1dn(2)
     assert roll_1.seq.dtype.type is np.uint64
 
-    result = calc.roll_k_droplow(roll_1, k=1, drop=drop)
+    result = calc.roll_k_droplow(roll_1, keep=1, drop=drop)
     assert result.seq.dtype.type is np.uint64
     assert np.all(result.seq == [1, 2 ** (drop + 1) - 1])
     assert result.offset == 1

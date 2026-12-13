@@ -1,6 +1,5 @@
 import functools
 import math
-from typing import Iterable
 
 import numpy as np
 
@@ -34,13 +33,10 @@ def roll_kdn_drophigh_km1(k: int, n: int) -> SequenceWithOffset:
 def roll_kdn_droplow_km1(k: int, n: int) -> SequenceWithOffset:
     if k < 1:
         raise ValueError("k >= 1")
-    return SequenceWithOffset(
-        seq=np.array(list(_kdn_droplow_km1(k, n)), dtype=np.uint64),
-        offset=1,
-    )
+    return SequenceWithOffset(seq=_kdn_droplow_km1(k, n), offset=1)
 
 
-def _kdn_droplow_km1(k: int, n: int) -> Iterable[int]:
+def _kdn_droplow_km1(k: int, n: int) -> np.array:
     coeffs = np.zeros(n, dtype=np.int64)
     coeffs[:k] = np.array([_eulerian_number(k, i) for i in range(k)])[:n]
 

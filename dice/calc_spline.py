@@ -1,5 +1,4 @@
 import functools
-import itertools
 import math
 from typing import Iterable
 
@@ -42,19 +41,10 @@ def roll_kdn_droplow_km1(k: int, n: int) -> SequenceWithOffset:
 
 
 def _kdn_droplow_km1(k: int, n: int) -> Iterable[int]:
-    gen = _polynomial_state_machine(init_state=np.zeros(k + 1, dtype=np.int64))
-    iter_coeffs = itertools.chain(
-        (_eulerian_number(k, i) for i in range(k)),
-        itertools.repeat(0),
-    )
+    coeffs = np.zeros(n, dtype=np.int64)
+    coeffs[:k] = np.array([_eulerian_number(k, i) for i in range(k)])[:n]
 
-    # need to ignore the first iteration, which
-    # 1) yields an array of 0's and
-    # 2) can only take None as an input, by design of generators
-    gen.send(None)
-
-    for _ in range(n):
-        yield gen.send(next(iter_coeffs))
+    return _poly(coeffs, k)
 
 
 def roll_kdn_drophigh_km2(k: int, n: int) -> SequenceWithOffset:
@@ -101,25 +91,6 @@ def _poly(coeffs, k):
 
 def _poly_inv(values, k):
     return np.diff(values, k, prepend=np.zeros(k, dtype=values.dtype))
-
-
-def _polynomial_inv_state_machine(init_state: np.array) -> Iterable[int]:
-    state = init_state
-    del init_state
-    while True:
-        next_item = yield state[0]
-        state[0] = next_item - np.sum(state[1:])
-        np.add.accumulate(state, out=state)
-        assert next_item == state[-1]
-
-
-def _polynomial_state_machine(init_state: np.array) -> Iterable[int]:
-    state = init_state
-    del init_state
-    while True:
-        next_item = yield state[-1]
-        state[0] = next_item
-        np.add.accumulate(state, out=state)
 
 
 @functools.lru_cache(maxsize=None)

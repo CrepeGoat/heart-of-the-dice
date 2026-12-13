@@ -74,20 +74,3 @@ def test_poly_inv(degree, values):
     values_unconvert = calc_spline._poly_inv(values_convert, degree)
 
     assert np.all(values == values_unconvert)
-
-
-@given(
-    st.integers(min_value=1, max_value=5),
-    st.lists(st.integers(min_value=-5, max_value=5), min_size=10, max_size=10),
-)
-def test_poly_state_inv(degree, values):
-    state_init = np.zeros(degree + 1, dtype=np.int64)
-    gen = calc_spline._polynomial_state_machine(np.copy(state_init))
-    next(gen)
-    gen_inv = calc_spline._polynomial_inv_state_machine(np.copy(state_init))
-    next(gen_inv)
-
-    for value in values:
-        value_out = gen.send(value)
-        value_inv = gen_inv.send(value_out)
-        assert value == value_inv

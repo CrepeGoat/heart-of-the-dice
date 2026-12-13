@@ -3,6 +3,7 @@ import math
 
 import numpy as np
 
+from dice import calc
 from dice.calc import SequenceWithOffset
 
 
@@ -74,6 +75,41 @@ def _kdn_droplow_km2(n: int, drop: int):
     coeffs[1::2] *= -1
     coeffs[n : n + k - 1] -= scaled_eulers_km1[: n - 1]
     return _poly(coeffs, k)
+
+
+def roll_kdn_droplow(n: int, keep: int, drop: int) -> SequenceWithOffset:
+    result = roll_kdn_drophigh(n, keep, drop)
+    result.seq = np.flip(result.seq)
+    return result
+
+
+def roll_kdn_drophigh(n: int, keep: int, drop: int) -> SequenceWithOffset:
+    assert keep > 0
+    assert drop > 0
+    dice_count = keep + drop
+
+    dp1 = [calc.roll_0()] + [calc.roll_1dn(0) for _ in range(dice_count)]
+    dp2 = [calc.roll_1dn(0) for _ in range(dice_count + 1)]
+    for max_val in range(1, n + 1):
+        dp2, dp1 = dp1, dp2
+
+        dp1[0] = calc.roll_0()
+        for sub_dice_count in range(1, dice_count + 1):
+            sub_drop = sub_dice_count - keep
+            if sub_drop <= 0:
+                dp1[sub_dice_count] = roll_kdn(sub_dice_count, max_val)
+                continue
+
+            dp1[sub_dice_count] = calc.roll_1dn(0)
+            for sub_max_val_count in range(sub_dice_count + 1):
+                keep_max = max(0, sub_max_val_count - sub_drop)
+
+                dp1[sub_dice_count] = dp1[sub_dice_count].consolidate(
+                    dp2[sub_dice_count - sub_max_val_count].bias_by(keep_max * max_val)
+                    * math.comb(sub_dice_count, sub_max_val_count)
+                )
+
+    return dp1[-1]
 
 
 def _poly(coeffs, k):

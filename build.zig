@@ -17,7 +17,17 @@ pub fn build(b: *std.Build) void {
     });
     python_h.addIncludePath(pyhpath);
 
-    const mod = b.addModule(
+    const mod_distr = b.addModule(
+        "distr",
+        .{
+            .root_source_file = b.path("src/distr.zig"),
+            .target = target,
+            .optimize = optimize,
+            .single_threaded = true,
+        },
+    );
+
+    const mod_pymodule = b.addModule(
         "pydistr",
         .{
             .root_source_file = b.path("src/pymodule.zig"),
@@ -26,6 +36,7 @@ pub fn build(b: *std.Build) void {
             .single_threaded = true,
             .imports = &.{
                 .{ .name = "py", .module = python_h.createModule() },
+                .{ .name = "distr", .module = mod_distr },
             },
         },
     );
@@ -34,7 +45,7 @@ pub fn build(b: *std.Build) void {
         .name = "pydistr",
         .linkage = .dynamic,
         // .version = .{ .major = 0, .minor = 1, .patch = 0 },
-        .root_module = mod,
+        .root_module = mod_pymodule,
     });
 
     b.installArtifact(lib);

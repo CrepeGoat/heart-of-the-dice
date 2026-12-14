@@ -1,35 +1,43 @@
 // https://docs.python.org/3/extending/newtypes_tutorial.html
 
 const py = @import("py");
-
-const pycompat = @cImport({
-    @cInclude("pycompat.h");
-});
-
 const std = @import("std");
 const distr = @import("distr");
 
+pub const PyModuleDef_HEAD_INIT: py.PyModuleDef_Base = .{
+    .ob_base = PyObject_HEAD_INIT_NULL,
+    .m_init = null,
+    .m_index = 0,
+    .m_copy = null,
+};
+pub const PyVarObject_HEAD_INIT_NULL_0: py.PyVarObject = .{
+    .ob_base = PyObject_HEAD_INIT_NULL,
+    .ob_size = 0,
+};
+pub const PyObject_HEAD_INIT_NULL: py.PyObject = .{};
+
 pub export fn PyInit_distr() ?*py.PyObject {
-    return py.PyModuleDef_Init(&distrmodule);
+    return py.PyModuleDef_Init(@ptrCast(@constCast(&distrmodule)));
 }
 
 const distrmodule = py.PyModuleDef{
-    .m_base = py.PyVarObject_HEAD_INIT_NULL_0,
+    .m_base = PyModuleDef_HEAD_INIT,
     .m_name = "distr",
     .m_doc = "A module for manipulating discrete distributions.",
     .m_size = 0,
-    .m_slots = distr_module_slots,
+    .m_slots = @ptrCast(@constCast(&distr_module_slots)),
 };
 
-const distr_module_slots = [_:.{ .slot = 0, .value = null }]py.PyModuleDef_Slot{
+const distr_module_slots = [_]py.PyModuleDef_Slot{
     .{
         .slot = py.Py_mod_exec,
-        .value = distr_module_exec,
+        .value = @ptrCast(@constCast(&distr_module_exec)),
     },
     .{
         .slot = py.Py_mod_multiple_interpreters,
         .value = py.Py_MOD_MULTIPLE_INTERPRETERS_NOT_SUPPORTED,
     },
+    .{ .slot = 0, .value = null }, // sentinel
 };
 
 export fn distr_module_exec(m: ?*py.PyObject) c_int {
@@ -45,7 +53,7 @@ export fn distr_module_exec(m: ?*py.PyObject) c_int {
 }
 
 const PyDistributionType = py.PyTypeObject{
-    .ob_base = pycompat.PyVarObject_HEAD_INIT_NULL_0,
+    .ob_base = PyVarObject_HEAD_INIT_NULL_0,
     .tp_name = "distr.Distribution",
     .tp_doc = py.PyDoc_STR("Distribution object"),
     .tp_basicsize = @sizeOf(PyDistributionObject),

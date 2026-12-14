@@ -90,40 +90,44 @@ def _kdn_droplow(n: int, keep: int, drop: int) -> np.array:
     assert keep > 0
     assert drop > 0
 
-    count_dice = keep + drop
-    result = np.zeros(keep * (n - 1) + 1, dtype=np.uint64)
+    m = keep + drop
+    size = keep * (n - 1) + 1
 
-    for max_val in range(1, n + 1):
-        f = max_val**count_dice - sum(
-            math.comb(count_dice, count_max_dice)
-            * (max_val - 1) ** (count_dice - count_max_dice)
-            for count_max_dice in range(keep)
+    result = np.zeros(size, dtype=object)
+
+    for j in range(keep):
+        # Increase the order of the accumulated spline.
+        if j > 0:
+            result[1:] -= result[:-1]
+
+        # Coefficients of (1 - x)**j.
+        coeffs = np.array(
+            [(-1) ** r * math.comb(j, r) for r in range(j + 1)],
+            dtype=object,
         )
-        b = (max_val - 1) ** (drop + 1)
 
-        for count_sub_max_dice in range(keep):
-            if max_val == n and count_sub_max_dice > 0:
-                break
+        for v in range(1, n + 1):
+            h = n - v
 
-            if count_sub_max_dice == 0:
-                seq = np.ones(1, dtype=np.uint64)
-            else:
-                seq = _kdn(count_sub_max_dice, n - max_val)
+            if h == 0 and j > 0:
+                continue
 
-            start = keep * (max_val - 1) + count_sub_max_dice
-            result[start : start + len(seq)] += (
-                math.comb(count_dice, count_sub_max_dice) * f * seq
+            # Same weight as in the second optimization.
+            weight = math.comb(m, j) * sum(
+                math.comb(m - j, r) * (v - 1) ** (m - j - r)
+                for r in range(keep - j, m - j + 1)
             )
 
-            if count_sub_max_dice + 1 < keep:
-                f = (
-                    f
-                    + math.comb(
-                        count_dice - count_sub_max_dice - 1,
-                        keep - count_sub_max_dice - 1,
-                    )
-                    * b
-                ) // max_val
+            # Add the sparse spline numerator.
+            start = keep * (v - 1) + j
+            indices = start + h * np.arange(j + 1)
+
+            valid = indices < size
+            result[indices[valid]] += weight * coeffs[valid]
+
+    # Evaluate the combined spline.
+    for _ in range(keep - 1):
+        np.cumsum(result, out=result)
 
     return result
 

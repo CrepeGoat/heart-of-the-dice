@@ -32,6 +32,37 @@ pub export fn py_calc_probs(
     self: [*c]py.PyObject,
     args: [*c]py.PyObject,
 ) ?*py.PyObject {
+    if (py_calc_probs_inner(self, args)) |result| return result else |err| switch (err) {
+        error.Handled => return null,
+        error.OutOfMemory => {
+            // https://docs.python.org/3/c-api/exceptions.html#c.PyErr_NoMemory
+            return py.PyErr_NoMemory();
+        },
+        error.Overflow => {
+            // https://docs.python.org/3/c-api/exceptions.html#c.PyErr_SetString
+            // https://docs.python.org/3/c-api/exceptions.html#c.PyExc_OverflowError
+            py.PyErr_SetString(
+                py.PyExc_OverflowError,
+                "results are too large for integer type",
+            );
+            return null;
+        },
+        error.FloatOverflow => {
+            // https://docs.python.org/3/c-api/exceptions.html#c.PyErr_SetString
+            // https://docs.python.org/3/c-api/exceptions.html#c.PyExc_OverflowError
+            py.PyErr_SetString(
+                py.PyExc_OverflowError,
+                "results are too large for floating-point type",
+            );
+            return null;
+        },
+    }
+}
+
+fn py_calc_probs_inner(
+    self: [*c]py.PyObject,
+    args: [*c]py.PyObject,
+) !*py.PyObject {
     _ = self;
     var count_faces: c_ulonglong = undefined;
     var count_dice_keep: c_ulonglong = undefined;
@@ -48,43 +79,24 @@ pub export fn py_calc_probs(
         &count_dice_drop,
         &drop_from_high,
     ) == 0) {
-        return null;
+        return error.Handled;
     }
 
-    const result = blk: {
-        if (export_probs.probs(
-            count_faces,
-            count_dice_keep,
-            count_dice_drop,
-            drop_from_high,
-        )) |p| {
-            break :blk p;
-        } else |err| switch (err) {
-            error.OutOfMemory => {
-                // https://docs.python.org/3/c-api/exceptions.html#c.PyErr_NoMemory
-                return py.PyErr_NoMemory();
-            },
-            error.Overflow => {
-                // https://docs.python.org/3/c-api/exceptions.html#c.PyErr_SetString
-                // https://docs.python.org/3/c-api/exceptions.html#c.PyExc_OverflowError
-                py.PyErr_SetString(py.PyExc_OverflowError, "results are too large for integer type");
-                return null;
-            },
-            error.FloatOverflow => {
-                // https://docs.python.org/3/c-api/exceptions.html#c.PyErr_SetString
-                // https://docs.python.org/3/c-api/exceptions.html#c.PyExc_OverflowError
-                py.PyErr_SetString(py.PyExc_OverflowError, "results are too large for floating-point type");
-                return null;
-            },
-        }
-    };
+    const result = try export_probs.probs(
+        count_faces,
+        count_dice_keep,
+        count_dice_drop,
+        drop_from_high,
+    );
     defer result.deinit(export_probs.gpa);
 
     const py_probs = py.PyTuple_New(@intCast(result.seq.len));
+    errdefer py.Py_DecRef(py_probs);
+
     for (result.seq, 0..) |prob, i| {
         const py_prob = py.Py_BuildValue("d", prob);
         if (py.PyTuple_SetItem(py_probs, @intCast(i), py_prob) != 0) {
-            return null;
+            return error.Handled;
         }
     }
     return py.Py_BuildValue("(KN)", result.index_first, py_probs);

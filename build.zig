@@ -59,6 +59,9 @@ pub fn build(b: *std.Build) void {
         // .version = .{ .major = 0, .minor = 1, .patch = 0 },
         .root_module = mod_pymodule,
     });
+    if (target.result.os.tag == .macos) {
+        lib.linker_allow_shlib_undefined = true;
+    }
 
     b.installArtifact(lib);
 }

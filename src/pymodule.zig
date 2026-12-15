@@ -60,7 +60,7 @@ pub export fn py_calc_probs(
 
     const py_probs = py.PyTuple_New(@intCast(result.seq.len));
     for (result.seq, 0..) |prob, i| {
-        const py_prob = py.Py_BuildValue("K", prob);
+        const py_prob = py.Py_BuildValue("d", prob);
         if (py.PyTuple_SetItem(py_probs, @intCast(i), py_prob) != 0) {
             return null;
         }

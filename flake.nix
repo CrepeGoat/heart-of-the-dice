@@ -28,7 +28,8 @@
         {
           default = pkgs.mkShell {
             buildInputs = with pkgs; [
-              zig
+              python312
+              python312Packages.pip
             ];
           };
         }

@@ -3,6 +3,8 @@ import math
 from collections import defaultdict
 
 import numpy as np
+import pydistr
+import pytest
 from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
@@ -175,3 +177,24 @@ class TestSequenceWithOffset:
         result = seq1.consolidate(seq2)
         assert np.all(result.seq == seq1.seq)
         assert result.offset == seq1.offset
+
+
+@given(
+    st.integers(min_value=1, max_value=20),
+    st.integers(min_value=1, max_value=7),
+    st.integers(min_value=0, max_value=7),
+    st.booleans(),
+)
+def test_pydistr_matches_dice_calc(faces, keep, drop, drop_from_high):
+    if drop == 0:
+        dice_calc_result = calc.roll_k(calc.roll_1dn(faces), keep)
+    elif drop_from_high:
+        dice_calc_result = calc.roll_k_drophigh(calc.roll_1dn(faces), keep, drop)
+    else:
+        dice_calc_result = calc.roll_k_droplow(calc.roll_1dn(faces), keep, drop)
+    dice_calc_result = dice_calc_result.scaled_to_prob()
+
+    pydistr_result = pydistr.calc_probs(faces, keep, drop, drop_from_high)
+
+    assert dice_calc_result.offset == pydistr_result[0]
+    assert np.all(dice_calc_result.seq == pytest.approx(np.array(pydistr_result[1])))

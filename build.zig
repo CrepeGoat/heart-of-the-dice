@@ -26,7 +26,18 @@ pub fn build(b: *std.Build) void {
             .single_threaded = true,
         },
     );
-
+    const mod_export_probs = b.addModule(
+        "distr",
+        .{
+            .root_source_file = b.path("src/export_probs.zig"),
+            .target = target,
+            .optimize = optimize,
+            .single_threaded = true,
+            .imports = &.{
+                .{ .name = "distr", .module = mod_distr },
+            },
+        },
+    );
     const mod_pymodule = b.addModule(
         "pydistr",
         .{
@@ -36,7 +47,7 @@ pub fn build(b: *std.Build) void {
             .single_threaded = true,
             .imports = &.{
                 .{ .name = "py", .module = python_h.createModule() },
-                .{ .name = "distr", .module = mod_distr },
+                .{ .name = "export_probs", .module = mod_export_probs },
             },
         },
     );

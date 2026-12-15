@@ -13,8 +13,8 @@ pub export fn PyInit_pydistr() ?*py.PyObject {
 
 var module = py.PyModuleDef{
     .m_base = PyModuleDef_HEAD_INIT,
-    .m_name = "calc_dice_probs",
-    .m_doc = "A function for calculating dice roll distributions.",
+    .m_name = "pydistr",
+    .m_doc = "A single-function module for calculating dice roll distributions.",
     .m_methods = @ptrCast(@constCast(&methods)),
 };
 

@@ -4,18 +4,20 @@ const std = @import("std");
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
-    const pyhpath: std.Build.LazyPath = b.option(
+    const pyhpath = b.option(
         std.Build.LazyPath,
         "pyhpath",
-        "The path from which Python.h should be included",
-    ) orelse @panic("must provide the include path for Python.h (see `pyhpath` flag)");
+        "The directory containing Python.h for the given CPython instance",
+    );
 
     const python_h = b.addTranslateC(.{
         .root_source_file = b.path("src/py.h"),
         .target = target,
         .optimize = optimize,
     });
-    python_h.addIncludePath(pyhpath);
+    if (pyhpath) |pp| {
+        python_h.addIncludePath(pp);
+    }
 
     const mod_distr = b.addModule(
         "distr",

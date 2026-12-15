@@ -29,7 +29,8 @@ class ZigBuilder(build_ext):
             ]
         )
 
-        os.rename(path_lib_out.parent / "libpymodule_distr.dylib", path_lib_out)
+        dylib_name = "libpydistr.dylib"
+        os.rename(path_lib_out.parent / dylib_name, path_lib_out)
 
 
 setup(

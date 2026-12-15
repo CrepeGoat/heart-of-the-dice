@@ -2,7 +2,7 @@
 
 const py = @import("py");
 const std = @import("std");
-const export_probs = @import("export_probs").main;
+const export_probs = @import("export_probs");
 
 pub export fn PyInit_pydistr() ?*py.PyObject {
     return py.PyModule_Create(@ptrCast(@constCast(&module)));
@@ -45,19 +45,19 @@ pub export fn py_calc_probs(
         return null;
     }
 
-    const result = export_probs(
+    const result = export_probs.probs(
         count_faces,
         count_dice_keep,
         count_dice_drop,
         drop_from_high,
     ) catch return null;
 
-    const py_probs = py.PyTuple_New(@intCast(result.distr.len));
-    for (result.distr, 0..) |prob, i| {
+    const py_probs = py.PyTuple_New(@intCast(result.seq.len));
+    for (result.seq, 0..) |prob, i| {
         const py_prob = py.Py_BuildValue("K", prob);
         py.PyTuple_SET_ITEM(py_probs, @intCast(i), py_prob);
     }
-    return py.Py_BuildValue("(K,O)", result.offset, py_probs);
+    return py.Py_BuildValue("(K,O)", result.index_first, py_probs);
 }
 
 pub const PyModuleDef_HEAD_INIT: py.PyModuleDef_Base = .{

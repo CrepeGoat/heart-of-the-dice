@@ -36,6 +36,7 @@ pub fn build(b: *std.Build) void {
             .imports = &.{
                 .{ .name = "distr", .module = mod_distr },
             },
+            // .link_libc = true,
         },
     );
     const mod_pymodule = b.addModule(

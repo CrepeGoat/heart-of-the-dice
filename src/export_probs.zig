@@ -5,21 +5,49 @@ const CDO = distr.CountDiceOutcomes(c_ulonglong, isize, c_ulonglong);
 const gpa = std.heap.c_allocator;
 
 pub const Result = extern struct {
-    distr: []f64,
+    distr: [*]f64,
+    distr_len: usize,
     offset: c_longlong,
 };
 
-pub export fn main(
+const ErrorCodes = enum(c_int) {
+    success,
+    fail,
+};
+
+pub export fn probs_exported(
+    result: *Result,
     count_faces: c_ulonglong,
     count_dice_keep: c_ulonglong,
     count_dice_drop: c_ulonglong,
     drop_from_high: bool,
-) !Result {
+) ErrorCodes {
+    const p = probs(
+        count_faces,
+        count_dice_keep,
+        count_dice_drop,
+        drop_from_high,
+    ) catch return .fail;
+
+    @memcpy(result.*.distr, p.seq);
+    result.*.distr_len = p.seq.len;
+    result.*.offset = p.index_first;
+    return .success;
+}
+
+pub fn probs(
+    count_faces: c_ulonglong,
+    count_dice_keep: c_ulonglong,
+    count_dice_drop: c_ulonglong,
+    drop_from_high: bool,
+) !distr.SequenceWithOffset(isize, f64) {
     var arena = std.heap.ArenaAllocator.init(gpa);
     defer arena.deinit();
     const tmp_alloc = arena.allocator();
 
-    const roll1 = CDO.roll_1dn(tmp_alloc, count_faces);
+    const roll1 = try CDO.roll1dn(tmp_alloc, @intCast(count_faces));
+    defer roll1.deinit(tmp_alloc);
+
     const roll_kdn = try blk: {
         if (count_dice_drop == 0) {
             break :blk CDO.rollKTimes(
@@ -43,13 +71,7 @@ pub export fn main(
             );
         }
     };
-    const probs = try roll_kdn.toProb(f64, tmp_alloc);
+    defer roll_kdn.deinit(tmp_alloc);
 
-    const result: Result = .{
-        .distr = try gpa.alloc(f64, probs.seq.len),
-        .offset = @intCast(probs.index_first),
-    };
-    std.mem.copyForwards(f64, result.distr, probs.seq);
-
-    return result;
+    return roll_kdn.toProb(f64, gpa);
 }

@@ -1,9 +1,8 @@
 from dataclasses import dataclass
 
+import pydistr
 import taipy.gui.builder as tgb
 from taipy.gui import Gui, navigate
-
-from dice import calc
 
 
 @dataclass(kw_only=True, slots=True)
@@ -64,15 +63,12 @@ def make_dice_label(count_keep, count_drop, sides, bias):
 # - heterogeneous dice
 # - multiplicative factors (e.g., double)
 def calc_prob(keep, d_sides, d_bias, drop):
-    dist1 = calc.roll_1dn(d_sides)
-    if drop > 0:
-        dist = calc.roll_k_drophigh(dist1, keep, drop)
-    elif drop < 0:
-        dist = calc.roll_k_droplow(dist1, keep, -drop)
-    else:
-        dist = calc.roll_k(dist1, keep)
+    offset, probs = pydistr.calc_probs(d_sides, keep, abs(drop), drop > 0)
 
-    return dist.bias_by(d_bias).scaled_to_prob().to_labeled()
+    return dict(
+        x=list(range(offset, offset + len(probs))),
+        y=probs,
+    )
 
 
 def update_chart(state):

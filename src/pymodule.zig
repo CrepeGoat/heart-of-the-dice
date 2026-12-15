@@ -64,10 +64,16 @@ pub export fn py_calc_probs(
                 // https://docs.python.org/3/c-api/exceptions.html#c.PyErr_NoMemory
                 return py.PyErr_NoMemory();
             },
-            error.Overflow, error.FloatOverflow => {
+            error.Overflow => {
                 // https://docs.python.org/3/c-api/exceptions.html#c.PyErr_SetString
                 // https://docs.python.org/3/c-api/exceptions.html#c.PyExc_OverflowError
-                py.PyErr_SetString(py.PyExc_OverflowError, "results are too large");
+                py.PyErr_SetString(py.PyExc_OverflowError, "results are too large for integer type");
+                return null;
+            },
+            error.FloatOverflow => {
+                // https://docs.python.org/3/c-api/exceptions.html#c.PyErr_SetString
+                // https://docs.python.org/3/c-api/exceptions.html#c.PyExc_OverflowError
+                py.PyErr_SetString(py.PyExc_OverflowError, "results are too large for floating-point type");
                 return null;
             },
         }

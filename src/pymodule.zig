@@ -51,12 +51,28 @@ pub export fn py_calc_probs(
         return null;
     }
 
-    const result = export_probs.probs(
-        count_faces,
-        count_dice_keep,
-        count_dice_drop,
-        drop_from_high,
-    ) catch return null;
+    const result = blk: {
+        if (export_probs.probs(
+            count_faces,
+            count_dice_keep,
+            count_dice_drop,
+            drop_from_high,
+        )) |p| {
+            break :blk p;
+        } else |err| switch (err) {
+            error.OutOfMemory => {
+                // https://docs.python.org/3/c-api/exceptions.html#c.PyErr_NoMemory
+                return py.PyErr_NoMemory();
+            },
+            error.Overflow, error.FloatOverflow => {
+                // https://docs.python.org/3/c-api/exceptions.html#c.PyErr_SetString
+                // https://docs.python.org/3/c-api/exceptions.html#c.PyExc_OverflowError
+                py.PyErr_SetString(py.PyExc_OverflowError, "results are too large");
+                return null;
+            },
+        }
+    };
+    defer result.deinit(export_probs.gpa);
 
     const py_probs = py.PyTuple_New(@intCast(result.seq.len));
     for (result.seq, 0..) |prob, i| {

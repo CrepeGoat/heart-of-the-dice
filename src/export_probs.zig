@@ -2,7 +2,7 @@ const std = @import("std");
 const distr = @import("distr");
 
 const CDO = distr.CountDiceOutcomes(c_ulonglong, isize, c_ulonglong);
-const gpa = std.heap.c_allocator;
+pub const gpa = std.heap.c_allocator;
 
 pub const Result = extern struct {
     distr: [*]f64,

@@ -5,32 +5,38 @@ const std = @import("std");
 const export_probs = @import("export_probs");
 
 pub export fn PyInit_pydistr() ?*py.PyObject {
-    return py.PyModule_Create(@ptrCast(@constCast(&module)));
+    return py.PyModule_Create(@as(
+        [*c]py.PyModuleDef,
+        @ptrCast(@constCast(&module)),
+    ));
 }
 
 var module = py.PyModuleDef{
     .m_base = PyModuleDef_HEAD_INIT,
     .m_name = "calc_dice_probs",
     .m_doc = "A function for calculating dice roll distributions.",
-    .m_methods = @ptrCast(@constCast(&module)),
+    .m_methods = @ptrCast(@constCast(&methods)),
 };
 
-var methods = [_:py.PyMethodDef{}]py.PyMethodDef{
+var methods = [_]py.PyMethodDef{
     .{
         .ml_name = "calc_probs",
-        .ml_meth = py_calc_probs,
+        .ml_meth = &py_calc_probs,
         .ml_flags = py.METH_VARARGS,
         .ml_doc = "Calculate distribution for a given dice roll.",
     },
+    .{},
 };
 
 pub export fn py_calc_probs(
-    self: *py.PyObject,
-    args: *py.PyObject,
+    self: [*c]py.PyObject,
+    args: [*c]py.PyObject,
 ) ?*py.PyObject {
     _ = self;
     var count_faces: c_ulonglong = undefined;
     var count_dice_keep: c_ulonglong = undefined;
+    // initialize optional args to their defaults
+    // https://docs.python.org/3/c-api/arg.html#other-objects
     var count_dice_drop: c_ulonglong = 0;
     var drop_from_high: bool = false;
 
@@ -55,9 +61,11 @@ pub export fn py_calc_probs(
     const py_probs = py.PyTuple_New(@intCast(result.seq.len));
     for (result.seq, 0..) |prob, i| {
         const py_prob = py.Py_BuildValue("K", prob);
-        py.PyTuple_SET_ITEM(py_probs, @intCast(i), py_prob);
+        if (py.PyTuple_SetItem(py_probs, @intCast(i), py_prob) != 0) {
+            return null;
+        }
     }
-    return py.Py_BuildValue("(K,O)", result.index_first, py_probs);
+    return py.Py_BuildValue("(KN)", result.index_first, py_probs);
 }
 
 pub const PyModuleDef_HEAD_INIT: py.PyModuleDef_Base = .{

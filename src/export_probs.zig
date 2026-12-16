@@ -1,4 +1,5 @@
 const std = @import("std");
+const builtin = @import("builtin");
 const distr = @import("distr");
 
 pub const Result = extern struct {
@@ -19,7 +20,11 @@ pub export fn probs_exported(
     count_dice_drop: usize,
     drop_from_high: bool,
 ) ErrorCodes {
-    const gpa = std.heap.c_allocator;
+    const gpa = if (builtin.target.cpu.arch == .wasm32)
+        std.heap.wasm_allocator
+    else
+        std.heap.c_allocator;
+
     var arena = std.heap.ArenaAllocator.init(gpa);
     defer arena.deinit();
     const arena_alloc = arena.allocator();

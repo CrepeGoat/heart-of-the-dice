@@ -46,5 +46,5 @@ setup(
     extras_require={"test": ["pytest", "hypothesis"]},
     ext_modules=[Extension("pydistr", sources=[os.path.abspath("./build.zig")])],
     cmdclass={"build_ext": ZigBuilder},
-    setup_requires=["setuptools-zig", "ziglang==0.16.0"],
+    setup_requires=["setuptools-zig", "ziglang==0.17.1"],
 )

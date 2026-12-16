@@ -29,7 +29,7 @@ pub fn build(b: *std.Build) void {
         },
     );
     const mod_export_probs = b.addModule(
-        "distr",
+        "export_probs",
         .{
             .root_source_file = b.path("src/export_probs.zig"),
             .target = target,
@@ -42,7 +42,7 @@ pub fn build(b: *std.Build) void {
         },
     );
     const mod_pymodule = b.addModule(
-        "pydistr",
+        "pymodule",
         .{
             .root_source_file = b.path("src/pymodule.zig"),
             .target = target,

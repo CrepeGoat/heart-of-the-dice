@@ -66,7 +66,7 @@ def calc_prob(keep, d_sides, d_bias, drop):
     offset, probs = pydistr.calc_probs(d_sides, keep, abs(drop), drop > 0)
 
     return dict(
-        x=list(range(offset, offset + len(probs))),
+        x=list(range(offset + d_bias, offset + d_bias + len(probs))),
         y=probs,
     )
 

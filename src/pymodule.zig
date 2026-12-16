@@ -4,6 +4,8 @@ const py = @import("py");
 const std = @import("std");
 const export_probs = @import("export_probs");
 
+const gpa = std.heap.c_allocator;
+
 pub export fn PyInit_pydistr() ?*py.PyObject {
     return py.PyModule_Create(@as(
         [*c]py.PyModuleDef,
@@ -82,13 +84,17 @@ fn py_calc_probs_inner(
         return error.Handled;
     }
 
+    var arena = std.heap.ArenaAllocator.init(gpa);
+    defer arena.deinit();
+    const arena_alloc = arena.allocator();
     const result = try export_probs.probs(
+        arena_alloc,
         count_faces,
         count_dice_keep,
         count_dice_drop,
         drop_from_high,
     );
-    defer result.deinit(export_probs.gpa);
+    defer result.deinit(arena_alloc);
 
     const py_probs = py.PyTuple_New(@intCast(result.seq.len));
     errdefer py.Py_DecRef(py_probs);

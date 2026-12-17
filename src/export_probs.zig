@@ -48,6 +48,10 @@ pub fn probs(
     count_dice_drop: usize,
     drop_from_high: bool,
 ) !distr.SequenceWithOffset(isize, f64) {
+    if (count_faces == 0) {
+        return error.ZeroDieFaces;
+    }
+
     const roll1 = try CDO.roll1dn(allocator, count_faces);
     defer roll1.deinit(allocator);
 

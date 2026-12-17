@@ -111,7 +111,7 @@ test "CountDiceOutcomes - rollkdn" {
     const CDO = CountDiceOutcomes(usize, u64);
     const allocator = std.testing.allocator;
 
-    var k: u32 = 1;
+    var k: u32 = 0;
     while (k <= 5) : (k += 1) {
         for (1..10) |n| {
             const r1 = try CDO.roll1dn(allocator, n);
@@ -220,8 +220,8 @@ test "CountDiceOutcomes - roll kd4 drop lowest d" {
     const r1 = try CDO.roll1dn(allocator, 4);
     defer r1.deinit(allocator);
 
-    inline for (1..4) |k| {
-        inline for (1..3) |d| {
+    inline for (0..4) |k| {
+        inline for (0..3) |d| {
             const result = try CDO.rollKTimesDropLow(allocator, r1, @intCast(k), @intCast(d));
             defer result.deinit(allocator);
 
@@ -335,8 +335,8 @@ test "CountDiceOutcomes - roll kd4 drop highest d" {
     const r1 = try CDO.roll1dn(allocator, 4);
     defer r1.deinit(allocator);
 
-    inline for (1..4) |k| {
-        inline for (1..3) |d| {
+    inline for (0..4) |k| {
+        inline for (0..3) |d| {
             const result = try CDO.rollKTimesDropHigh(allocator, r1, @intCast(k), @intCast(d));
             defer result.deinit(allocator);
 

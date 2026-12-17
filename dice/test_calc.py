@@ -201,10 +201,18 @@ def test_pydistr_matches_dice_calc(faces, keep, drop, drop_from_high):
     assert np.all(dice_calc_result.seq == pytest.approx(np.array(pydistr_result[1])))
 
 
+def test_pydistr_zeros_error_handling():
+    with pytest.raises(ValueError):
+        pydistr.calc_probs(0, 4)
+    pydistr.calc_probs(2, 0)
+    pydistr.calc_probs(2, 1, 0, False)
+    pydistr.calc_probs(2, 1, 0, True)
+
+
 @given(
     st.integers(min_value=sys.maxsize + 1),
 )
-def test_pydistr_error_handling(val_too_big):
+def test_pydistr_overflow_error_handling(val_too_big):
     with pytest.raises(OverflowError):
         pydistr.calc_probs(val_too_big, 4)
     with pytest.raises(OverflowError):

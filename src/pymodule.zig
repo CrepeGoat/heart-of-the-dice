@@ -40,7 +40,16 @@ pub export fn py_calc_probs(
             // https://docs.python.org/3/c-api/exceptions.html#c.PyErr_NoMemory
             return py.PyErr_NoMemory();
         },
-        error.PyValueErrorFaces => {
+        error.ZeroDieFaces => {
+            // https://docs.python.org/3/c-api/exceptions.html#c.PyErr_SetString
+            // https://docs.python.org/3/c-api/exceptions.html#c.PyExc_ValueError
+            py.PyErr_SetString(
+                py.PyExc_ValueError,
+                "must specify a non-zero number of sides on the die",
+            );
+            return null;
+        },
+        error.PyOverflowErrorFaces => {
             // https://docs.python.org/3/c-api/arg.html#numbers
             // https://docs.python.org/3/c-api/exceptions.html#c.PyErr_SetString
             // https://docs.python.org/3/c-api/exceptions.html#c.PyExc_OverflowError
@@ -50,7 +59,7 @@ pub export fn py_calc_probs(
             );
             return null;
         },
-        error.PyValueErrorKeep => {
+        error.PyOverflowErrorKeep => {
             // https://docs.python.org/3/c-api/arg.html#numbers
             // https://docs.python.org/3/c-api/exceptions.html#c.PyErr_SetString
             // https://docs.python.org/3/c-api/exceptions.html#c.PyExc_OverflowError
@@ -60,7 +69,7 @@ pub export fn py_calc_probs(
             );
             return null;
         },
-        error.PyValueErrorDrop => {
+        error.PyOverflowErrorDrop => {
             // https://docs.python.org/3/c-api/arg.html#numbers
             // https://docs.python.org/3/c-api/exceptions.html#c.PyErr_SetString
             // https://docs.python.org/3/c-api/exceptions.html#c.PyExc_OverflowError
@@ -119,9 +128,9 @@ fn py_calc_probs_inner(
     const arena_alloc = arena.allocator();
     const result = try export_probs.probs(
         arena_alloc,
-        std.math.cast(usize, count_faces) orelse return error.PyValueErrorFaces,
-        std.math.cast(usize, count_dice_keep) orelse return error.PyValueErrorKeep,
-        std.math.cast(usize, count_dice_drop) orelse return error.PyValueErrorDrop,
+        std.math.cast(usize, count_faces) orelse return error.PyOverflowErrorFaces,
+        std.math.cast(usize, count_dice_keep) orelse return error.PyOverflowErrorKeep,
+        std.math.cast(usize, count_dice_drop) orelse return error.PyOverflowErrorDrop,
         drop_from_high,
     );
     defer result.deinit(arena_alloc);

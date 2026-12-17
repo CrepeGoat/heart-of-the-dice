@@ -91,8 +91,8 @@ test "CountDiceOutcomes - roll1dn deallocates on error" {
 }
 
 test "CountDiceOutcomes - rollkdn - type-check" {
-    inline for (.{ usize, isize, u16, i16, u64, i64 }) |Offset| {
-        inline for (.{ usize, u16, u64 }) |Count| {
+    inline for (.{ usize, isize, u16, i16, u64, i64, u128, i128 }) |Offset| {
+        inline for (.{ usize, u16, u64, u128 }) |Count| {
             const CDO = CountDiceOutcomes(Offset, Count);
             const allocator = std.testing.allocator;
 
@@ -196,8 +196,8 @@ test "CountDiceOutcomes - roll6d10 deallocates on error" {
 }
 
 test "CountDiceOutcomes - rollkdn drop lowest d - type-check" {
-    inline for (.{ usize, isize, u16, i16, u64, i64 }) |Offset| {
-        inline for (.{ usize, u16, u64 }) |Count| {
+    inline for (.{ usize, isize, u16, i16, u64, i64, u128, i128 }) |Offset| {
+        inline for (.{ usize, u16, u64, u128 }) |Count| {
             const CDO = CountDiceOutcomes(Offset, Count);
             const allocator = std.testing.allocator;
 
@@ -311,8 +311,8 @@ test "CountDiceOutcomes - roll4d4 drop lowest 1 deallocates on error" {
 }
 
 test "CountDiceOutcomes - rollkdn drop highest d - type-check" {
-    inline for (.{ usize, isize, u16, i16, u64, i64 }) |Offset| {
-        inline for (.{ usize, u16, u64 }) |Count| {
+    inline for (.{ usize, isize, u16, i16, u64, i64, u128, i128 }) |Offset| {
+        inline for (.{ usize, u16, u64, u128 }) |Count| {
             const CDO = CountDiceOutcomes(Offset, Count);
             const allocator = std.testing.allocator;
 
@@ -999,8 +999,8 @@ fn binomial(T: type, n: T, k: T) !T {
         return binomial(T, n, n - k);
     }
     var result: T = 1;
-    for (0..k) |_ki| {
-        const ki: T = @intCast(_ki);
+    var ki: T = 0;
+    while (ki < k) : (ki += 1) {
         result = try std.math.mul(T, result, n - ki);
         result = std.math.divExact(T, result, ki + 1) catch unreachable;
     }

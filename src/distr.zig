@@ -663,14 +663,18 @@ pub fn CountDiceOutcomes(Offset: type, Count: type) type {
 
                         try tmp.biasBy(try std.math.mul(
                             Offset,
-                            @intCast(std.math.sub(usize, j, drop_i) catch 0),
-                            try std.math.add(Offset, roll1.index_first, @intCast(n - 1)),
+                            try castOrOverflow(Offset, std.math.sub(usize, j, drop_i) catch 0),
+                            try std.math.add(Offset, roll1.index_first, try castOrOverflow(Offset, (n - 1))),
                         ));
                         try tmp.scaleBy(
                             try std.math.mul(
                                 Count,
-                                try binomial(Count, @intCast(i), @intCast(j)),
-                                try powi_noUnderflow(Count, roll1.seq[n - 1], @intCast(j)),
+                                try binomial(
+                                    Count,
+                                    try castOrOverflow(Count, i),
+                                    try castOrOverflow(Count, j),
+                                ),
+                                try powi_UnreachableUnderflow(Count, roll1.seq[n - 1], @intCast(j)),
                             ),
                         );
 
@@ -1003,10 +1007,24 @@ fn binomial(T: type, n: T, k: T) !T {
     return result;
 }
 
-fn powi_noUnderflow(comptime T: type, x: T, y: T) (error{Overflow}!T) {
+fn powi_UnreachableUnderflow(comptime T: type, x: T, y: T) (error{Overflow}!T) {
     std.debug.assert(y >= 0);
     return std.math.powi(T, x, y) catch |err| switch (err) {
         error.Underflow => unreachable,
         error.Overflow => return error.Overflow,
     };
+}
+
+fn castOrOverflow(comptime T: type, x: anytype) (error{Overflow}!T) {
+    const U = @TypeOf(x);
+    comptime std.debug.assert(@typeInfo(T) == .int);
+    comptime std.debug.assert(@typeInfo(U) == .int or U == comptime_int);
+
+    if (U != comptime_int) {
+        if (std.math.minInt(T) <= std.math.minInt(U) and std.math.maxInt(T) >= std.math.maxInt(U)) {
+            return @intCast(x);
+        }
+    }
+
+    return std.math.cast(T, x) orelse error.Overflow;
 }

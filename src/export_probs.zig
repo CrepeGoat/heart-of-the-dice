@@ -46,6 +46,10 @@ pub export fn probs_exported(
     return .success;
 }
 
+pub fn ProbDistribution(comptime Offset: type) type {
+    return distr.SequenceWithOffset(Offset, f64);
+}
+
 pub fn probs(
     comptime Offset: type,
     comptime Count: type,
@@ -54,7 +58,7 @@ pub fn probs(
     count_dice_keep: usize,
     count_dice_drop: usize,
     drop_from_high: bool,
-) !distr.SequenceWithOffset(Offset, f64) {
+) !ProbDistribution(Offset) {
     if (count_faces == 0) {
         return error.ZeroDieFaces;
     }

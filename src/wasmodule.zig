@@ -1,23 +1,35 @@
 const std = @import("std");
 const probs = @import("export_probs");
 
+const gpa = std.heap.wasm_allocator;
 // One outstanding result per WASM instance.
-const Distribution = probs.Distribution;
+const Distribution = probs.ProbDistribution(i32);
 var result: ?Distribution = null;
 
-export fn free_result() void {
-    if (result) |r| r.deinit(probs.gpa);
-    result = null;
-}
-
-export fn calc_probs(faces: u32, keep: u32, drop: u32, drop_high: u32) u32 {
+export fn calc_probs(
+    faces: u32,
+    keep: u32,
+    drop: u32,
+    drop_from_high: bool,
+) u32 {
     free_result();
-    // Protect the existing signed wasm32 offsets and dice-count conversions.
-    const limit = std.math.maxInt(i32);
-    if (faces == 0 or faces > limit or
-        @as(u64, keep) + drop >= limit or
-        @as(u64, faces) * keep >= limit or drop_high > 1) return 1;
-    result = probs.probs(faces, keep, drop, drop_high != 0) catch return 2;
+    result = blk: {
+        break :blk probs.probs(
+            i32,
+            u64,
+            gpa,
+            std.math.cast(usize, faces) orelse break :blk error.WasmOverflow,
+            std.math.cast(usize, keep) orelse break :blk error.WasmOverflow,
+            std.math.cast(usize, drop) orelse break :blk error.WasmOverflow,
+            drop_from_high,
+        );
+    } catch |err| return switch (err) {
+        error.ZeroDieFaces => 1,
+        error.OutOfMemory => 2,
+        error.Overflow => 3,
+        error.FloatOverflow => 4,
+        error.WasmOverflow => 5,
+    };
     return 0;
 }
 
@@ -31,4 +43,9 @@ export fn result_len() usize {
 
 export fn result_offset() i32 {
     return if (result) |r| r.index_first else 0;
+}
+
+export fn free_result() void {
+    if (result) |r| r.deinit(gpa);
+    result = null;
 }

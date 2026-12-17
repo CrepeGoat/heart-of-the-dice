@@ -96,16 +96,16 @@ fn py_calc_probs_inner(
     args: [*c]py.PyObject,
 ) !*py.PyObject {
     _ = self;
-    var count_faces: c_ulonglong = undefined;
-    var count_dice_keep: c_ulonglong = undefined;
+    var count_faces: py.Py_ssize_t = undefined;
+    var count_dice_keep: py.Py_ssize_t = undefined;
     // initialize optional args to their defaults
     // https://docs.python.org/3/c-api/arg.html#other-objects
-    var count_dice_drop: c_ulonglong = 0;
+    var count_dice_drop: py.Py_ssize_t = 0;
     var drop_from_high: bool = false;
 
     if (py.PyArg_ParseTuple(
         args,
-        "KK|Kp",
+        "nn|np",
         &count_faces,
         &count_dice_keep,
         &count_dice_drop,

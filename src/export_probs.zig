@@ -1,8 +1,6 @@
 const std = @import("std");
 const distr = @import("distr");
 
-const CDO = distr.CountDiceOutcomes(isize, u64);
-
 pub const Result = extern struct {
     distr: [*]f64,
     distr_len: usize,
@@ -27,6 +25,8 @@ pub export fn probs_exported(
     const arena_alloc = arena.allocator();
 
     const p = probs(
+        isize,
+        u64,
         arena_alloc,
         count_faces,
         count_dice_keep,
@@ -42,16 +42,19 @@ pub export fn probs_exported(
 }
 
 pub fn probs(
+    comptime Offset: type,
+    comptime Count: type,
     allocator: std.mem.Allocator,
     count_faces: usize,
     count_dice_keep: usize,
     count_dice_drop: usize,
     drop_from_high: bool,
-) !distr.SequenceWithOffset(isize, f64) {
+) !distr.SequenceWithOffset(Offset, f64) {
     if (count_faces == 0) {
         return error.ZeroDieFaces;
     }
 
+    const CDO = distr.CountDiceOutcomes(Offset, Count);
     const roll1 = try CDO.roll1dn(allocator, count_faces);
     defer roll1.deinit(allocator);
 

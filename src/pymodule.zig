@@ -127,6 +127,8 @@ fn py_calc_probs_inner(
     defer arena.deinit();
     const arena_alloc = arena.allocator();
     const result = try export_probs.probs(
+        py.Py_ssize_t,
+        u64,
         arena_alloc,
         std.math.cast(usize, count_faces) orelse return error.PyOverflowErrorFaces,
         std.math.cast(usize, count_dice_keep) orelse return error.PyOverflowErrorKeep,
@@ -144,7 +146,7 @@ fn py_calc_probs_inner(
             return error.Handled;
         }
     }
-    return py.Py_BuildValue("(KN)", result.index_first, py_probs);
+    return py.Py_BuildValue("(nN)", result.index_first, py_probs);
 }
 
 pub const PyModuleDef_HEAD_INIT: py.PyModuleDef_Base = .{

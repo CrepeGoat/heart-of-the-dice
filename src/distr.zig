@@ -70,7 +70,7 @@ test "CountDiceOutcomes.roll1dn" {
         defer result.deinit(allocator);
 
         try std.testing.expectEqual(1, result.index_first);
-        try std.testing.expectEqualSlices(u64, &([_]u64{1} * n), result.seq);
+        try std.testing.expectEqualSlices(u64, &@as([n]u64, @splat(1)), result.seq);
     }
 }
 

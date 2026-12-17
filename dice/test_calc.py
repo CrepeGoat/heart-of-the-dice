@@ -212,7 +212,7 @@ def test_pydistr_zeros_error_handling():
 @given(
     st.integers(min_value=sys.maxsize + 1),
 )
-def test_pydistr_overflow_error_handling(val_too_big):
+def test_pydistr_input_overflow_error_handling(val_too_big):
     with pytest.raises(OverflowError):
         pydistr.calc_probs(val_too_big, 4)
     with pytest.raises(OverflowError):
@@ -221,3 +221,11 @@ def test_pydistr_overflow_error_handling(val_too_big):
         pydistr.calc_probs(2, 1, val_too_big, False)
     with pytest.raises(OverflowError):
         pydistr.calc_probs(2, 1, val_too_big, True)
+
+
+def test_pydistr_output_overflow_handling():
+    # ...doesn't actally fail on my machine?
+    # with pytest.raises(MemoryError):
+    #     pydistr.calc_probs(1_000_000_000_000, 1)
+    with pytest.raises(OverflowError):
+        pydistr.calc_probs(5, 1000)

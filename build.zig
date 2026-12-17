@@ -14,7 +14,7 @@ pub fn build(b: *std.Build) void {
         .single_threaded = true,
     });
     const wasm_probs = b.createModule(.{
-        .root_source_file = b.path("src/export_probs.zig"),
+        .root_source_file = b.path("src/probs_api.zig"),
         .target = wasm_target,
         .optimize = optimize,
         .single_threaded = true,
@@ -27,7 +27,7 @@ pub fn build(b: *std.Build) void {
             .target = wasm_target,
             .optimize = optimize,
             .single_threaded = true,
-            .imports = &.{.{ .name = "export_probs", .module = wasm_probs }},
+            .imports = &.{.{ .name = "probs_api", .module = wasm_probs }},
         }),
     });
     wasm.entry = .disabled;
@@ -62,10 +62,10 @@ pub fn build(b: *std.Build) void {
             .single_threaded = true,
         },
     );
-    const mod_export_probs = b.addModule(
-        "export_probs",
+    const mod_probs_api = b.addModule(
+        "probs_api",
         .{
-            .root_source_file = b.path("src/export_probs.zig"),
+            .root_source_file = b.path("src/probs_api.zig"),
             .target = target,
             .optimize = optimize,
             .single_threaded = true,
@@ -84,7 +84,7 @@ pub fn build(b: *std.Build) void {
             .single_threaded = true,
             .imports = &.{
                 .{ .name = "py", .module = python_h.createModule() },
-                .{ .name = "export_probs", .module = mod_export_probs },
+                .{ .name = "probs_api", .module = mod_probs_api },
             },
         },
     );

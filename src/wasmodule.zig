@@ -1,5 +1,5 @@
 const std = @import("std");
-const probs = @import("export_probs");
+const probs = @import("probs_api");
 
 const gpa = std.heap.wasm_allocator;
 // One outstanding result per WASM instance.

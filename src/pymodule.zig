@@ -40,6 +40,36 @@ pub export fn py_calc_probs(
             // https://docs.python.org/3/c-api/exceptions.html#c.PyErr_NoMemory
             return py.PyErr_NoMemory();
         },
+        error.PyValueErrorFaces => {
+            // https://docs.python.org/3/c-api/arg.html#numbers
+            // https://docs.python.org/3/c-api/exceptions.html#c.PyErr_SetString
+            // https://docs.python.org/3/c-api/exceptions.html#c.PyExc_OverflowError
+            py.PyErr_SetString(
+                py.PyExc_OverflowError,
+                "dice face count input is too large to store in underlying C type",
+            );
+            return null;
+        },
+        error.PyValueErrorKeep => {
+            // https://docs.python.org/3/c-api/arg.html#numbers
+            // https://docs.python.org/3/c-api/exceptions.html#c.PyErr_SetString
+            // https://docs.python.org/3/c-api/exceptions.html#c.PyExc_OverflowError
+            py.PyErr_SetString(
+                py.PyExc_OverflowError,
+                "dice keep count input is too large to store in underlying C type",
+            );
+            return null;
+        },
+        error.PyValueErrorDrop => {
+            // https://docs.python.org/3/c-api/arg.html#numbers
+            // https://docs.python.org/3/c-api/exceptions.html#c.PyErr_SetString
+            // https://docs.python.org/3/c-api/exceptions.html#c.PyExc_OverflowError
+            py.PyErr_SetString(
+                py.PyExc_OverflowError,
+                "dice drop count input is too large to store in underlying C type",
+            );
+            return null;
+        },
         error.Overflow => {
             // https://docs.python.org/3/c-api/exceptions.html#c.PyErr_SetString
             // https://docs.python.org/3/c-api/exceptions.html#c.PyExc_OverflowError
@@ -89,9 +119,9 @@ fn py_calc_probs_inner(
     const arena_alloc = arena.allocator();
     const result = try export_probs.probs(
         arena_alloc,
-        count_faces,
-        count_dice_keep,
-        count_dice_drop,
+        std.math.cast(usize, count_faces) orelse return error.PyValueErrorFaces,
+        std.math.cast(usize, count_dice_keep) orelse return error.PyValueErrorKeep,
+        std.math.cast(usize, count_dice_drop) orelse return error.PyValueErrorDrop,
         drop_from_high,
     );
     defer result.deinit(arena_alloc);

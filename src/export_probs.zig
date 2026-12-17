@@ -1,12 +1,12 @@
 const std = @import("std");
 const distr = @import("distr");
 
-const CDO = distr.CountDiceOutcomes(isize, c_ulonglong);
+const CDO = distr.CountDiceOutcomes(isize, u64);
 
 pub const Result = extern struct {
     distr: [*]f64,
     distr_len: usize,
-    offset: c_longlong,
+    offset: isize,
 };
 
 const ErrorCodes = enum(c_int) {
@@ -16,9 +16,9 @@ const ErrorCodes = enum(c_int) {
 
 pub export fn probs_exported(
     result: *Result,
-    count_faces: c_ulonglong,
-    count_dice_keep: c_ulonglong,
-    count_dice_drop: c_ulonglong,
+    count_faces: usize,
+    count_dice_keep: usize,
+    count_dice_drop: usize,
     drop_from_high: bool,
 ) ErrorCodes {
     const gpa = std.heap.c_allocator;
@@ -43,12 +43,12 @@ pub export fn probs_exported(
 
 pub fn probs(
     allocator: std.mem.Allocator,
-    count_faces: c_ulonglong,
-    count_dice_keep: c_ulonglong,
-    count_dice_drop: c_ulonglong,
+    count_faces: usize,
+    count_dice_keep: usize,
+    count_dice_drop: usize,
     drop_from_high: bool,
 ) !distr.SequenceWithOffset(isize, f64) {
-    const roll1 = try CDO.roll1dn(allocator, @intCast(count_faces));
+    const roll1 = try CDO.roll1dn(allocator, count_faces);
     defer roll1.deinit(allocator);
 
     const roll_kdn = try blk: {

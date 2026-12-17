@@ -90,6 +90,25 @@ test "CountDiceOutcomes - roll1dn deallocates on error" {
     try std.testing.checkAllAllocationFailures(allocator, test_fn, .{});
 }
 
+test "CountDiceOutcomes - rollkdn - type-check" {
+    inline for (.{ usize, u16, u64 }) |DiceCount| {
+        inline for (.{ usize, isize, u16, i16, u64, i64 }) |Offset| {
+            inline for (.{ usize, u16, u64 }) |Count| {
+                const CDO = CountDiceOutcomes(DiceCount, Offset, Count);
+                const allocator = std.testing.allocator;
+
+                const k: DiceCount = 2;
+                const n: usize = 4;
+
+                const r1 = try CDO.roll1dn(allocator, n);
+                defer r1.deinit(allocator);
+                const result = try CDO.rollKTimes(allocator, r1, k);
+                defer result.deinit(allocator);
+            }
+        }
+    }
+}
+
 test "CountDiceOutcomes - rollkdn" {
     const CDO = CountDiceOutcomes(u32, usize, u64);
     const allocator = std.testing.allocator;
@@ -102,7 +121,7 @@ test "CountDiceOutcomes - rollkdn" {
             r1.deinit(allocator);
             defer result.deinit(allocator);
 
-            const brute_result = try generateDistrByBruteForce(allocator, struct {
+            const brute_result = try generateDistrByBruteForce(allocator, u32, usize, u64, struct {
                 pub fn f(v: []const u64) u64 {
                     var sum: u64 = 0;
                     for (v) |vi| {
@@ -178,6 +197,26 @@ test "CountDiceOutcomes - roll6d10 deallocates on error" {
     try std.testing.checkAllAllocationFailures(allocator, test_fn, .{});
 }
 
+test "CountDiceOutcomes - rollkdn drop lowest d - type-check" {
+    inline for (.{ usize, u16, u64 }) |DiceCount| {
+        inline for (.{ usize, isize, u16, i16, u64, i64 }) |Offset| {
+            inline for (.{ usize, u16, u64 }) |Count| {
+                const CDO = CountDiceOutcomes(DiceCount, Offset, Count);
+                const allocator = std.testing.allocator;
+
+                const k: DiceCount = 2;
+                const n: usize = 4;
+                const d: DiceCount = 1;
+
+                const r1 = try CDO.roll1dn(allocator, n);
+                defer r1.deinit(allocator);
+                const result = try CDO.rollKTimesDropLow(allocator, r1, k, d);
+                defer result.deinit(allocator);
+            }
+        }
+    }
+}
+
 test "CountDiceOutcomes - roll kd4 drop lowest d" {
     const CDO = CountDiceOutcomes(u32, usize, u64);
     const allocator = std.testing.allocator;
@@ -190,7 +229,7 @@ test "CountDiceOutcomes - roll kd4 drop lowest d" {
             const result = try CDO.rollKTimesDropLow(allocator, r1, @intCast(k), @intCast(d));
             defer result.deinit(allocator);
 
-            const brute_result = try generateDistrByBruteForce(allocator, struct {
+            const brute_result = try generateDistrByBruteForce(allocator, u32, usize, u64, struct {
                 pub fn f(v: []const u64) u64 {
                     var sorted = allocator.alloc(u64, v.len) catch unreachable;
                     defer allocator.free(sorted);
@@ -275,6 +314,26 @@ test "CountDiceOutcomes - roll4d4 drop lowest 1 deallocates on error" {
     try std.testing.checkAllAllocationFailures(allocator, test_fn, .{});
 }
 
+test "CountDiceOutcomes - rollkdn drop highest d - type-check" {
+    inline for (.{ usize, u16, u64 }) |DiceCount| {
+        inline for (.{ usize, isize, u16, i16, u64, i64 }) |Offset| {
+            inline for (.{ usize, u16, u64 }) |Count| {
+                const CDO = CountDiceOutcomes(DiceCount, Offset, Count);
+                const allocator = std.testing.allocator;
+
+                const k: DiceCount = 2;
+                const n: usize = 4;
+                const d: DiceCount = 1;
+
+                const r1 = try CDO.roll1dn(allocator, n);
+                defer r1.deinit(allocator);
+                const result = try CDO.rollKTimesDropHigh(allocator, r1, k, d);
+                defer result.deinit(allocator);
+            }
+        }
+    }
+}
+
 test "CountDiceOutcomes - roll kd4 drop highest d" {
     const CDO = CountDiceOutcomes(u32, usize, u64);
     const allocator = std.testing.allocator;
@@ -287,7 +346,7 @@ test "CountDiceOutcomes - roll kd4 drop highest d" {
             const result = try CDO.rollKTimesDropHigh(allocator, r1, @intCast(k), @intCast(d));
             defer result.deinit(allocator);
 
-            const brute_result = try generateDistrByBruteForce(allocator, struct {
+            const brute_result = try generateDistrByBruteForce(allocator, u32, usize, u64, struct {
                 pub fn f(v: []const u64) u64 {
                     var sorted = allocator.alloc(u64, v.len) catch unreachable;
                     defer allocator.free(sorted);
@@ -402,11 +461,14 @@ test "CountDiceOutcomes - roll kd6 = drop lowest 0 = drop highest 0" {
 /// rolling works).
 fn generateDistrByBruteForce(
     allocator: std.mem.Allocator,
-    mapFn: fn (v: []const u64) u64,
-    k: u32,
-    n: u64,
-) !SequenceWithOffset(usize, u64) {
-    var values = std.ArrayList(u64).empty;
+    comptime DiceCount: type,
+    comptime Offset: type,
+    comptime Count: type,
+    mapFn: fn (v: []const usize) Count,
+    k: DiceCount,
+    n: usize,
+) !SequenceWithOffset(Offset, Count) {
+    var values = std.ArrayList(Count).empty;
 
     const buffer = try allocator.alloc(u64, k);
     defer allocator.free(buffer);
@@ -422,10 +484,10 @@ fn generateDistrByBruteForce(
         if (!iter.increment()) break;
     }
 
-    const i = for (0..values.items.len) |i| {
+    const i: Offset = @intCast(for (0..values.items.len) |i| {
         if (values.items[i] != 0) break i;
-    } else values.items.len;
-    try values.replaceRange(allocator, 0, i, &[0]u64{});
+    } else values.items.len);
+    try values.replaceRange(allocator, 0, @intCast(i), &[0]Count{});
 
     return .{ .index_first = i, .seq = try values.toOwnedSlice(allocator) };
 }
@@ -462,17 +524,17 @@ test NestedRangeIterator {
 /// Here, this is used to iterate all possible results from rolling `buffer.len`
 /// dice that have `count + 1` sides.
 const NestedRangeIterator = struct {
-    buffer: []u64,
-    count: u64,
+    buffer: []usize,
+    count: usize,
 
     const Self = @This();
 
-    pub fn init(buffer: []u64, count: u64) Self {
+    pub fn init(buffer: []usize, count: usize) Self {
         @memset(buffer, 0);
         return .{ .buffer = buffer, .count = count };
     }
 
-    pub fn get(self: Self) []const u64 {
+    pub fn get(self: Self) []const usize {
         return self.buffer;
     }
 

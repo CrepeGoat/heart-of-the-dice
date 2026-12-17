@@ -1,7 +1,7 @@
 const std = @import("std");
 const distr = @import("distr");
 
-const CDO = distr.CountDiceOutcomes(c_ulonglong, isize, c_ulonglong);
+const CDO = distr.CountDiceOutcomes(isize, c_ulonglong);
 
 pub const Result = extern struct {
     distr: [*]f64,

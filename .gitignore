@@ -1,6 +1,9 @@
 # macOS system files
 .DS_Store
 
+# project specifics
+/public/distr.wasm
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
@@ -8,6 +11,33 @@ __pycache__/
 
 # C extensions
 *.so
+
+# TypeScript / Vite / Bun
+## Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+## Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
 
 # Distribution / packaging
 .Python

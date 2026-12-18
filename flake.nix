@@ -30,6 +30,8 @@
             buildInputs = with pkgs; [
               python312
               python312Packages.pip
+
+              bun
             ];
           };
         }

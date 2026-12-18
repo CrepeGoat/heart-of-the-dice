@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D&D Dice Calculator</title>
+</head>
+<body>
+  <main>
+    <h1>D&D Dice Calculator</h1>
+    <h3>common configurations</h3>
+    <div class="presets">
+      <button id="advantage">roll w/ advantage</button>
+      <button id="disadvantage">roll w/ disadvantage</button>
+      <button id="stat">roll a stat</button>
+    </div>
+    <h3>full configuration</h3>
+    <fieldset id="controls" disabled>
+      <label># of dice<input id="keep" type="number" min="0" step="1" value="1" /></label>
+      <label># of sides <output id="sides-value">6</output><input id="sides" type="range" min="0" max="7" step="1" value="2" /><span class="ticks">
+          <span>2</span>
+          <span>4</span>
+          <span>6</span>
+          <span>8</span>
+          <span>10</span>
+          <span>12</span>
+          <span>20</span>
+          <span>100</span>
+      </span></label>
+      <label>drop die<input id="drop" type="number" step="1" value="0" /></label>
+      <label>then add<input id="bias" type="number" step="1" value="0" /></label>
+    </fieldset>
+    <h2 id="dice-label"></h2>
+    <p id="status" role="status">Loading calculator...</p>
+    <div id="chart"></div>
+    <a href="https://buymeacoffee.com/awqtopus"><img id="coffee" alt="Buy me a coffee!" width="164" height="46" /></a>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

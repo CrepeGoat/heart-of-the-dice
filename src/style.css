@@ -2,6 +2,7 @@
   font-family: system-ui, sans-serif;
   color: #252525;
   background: #fff;
+  --thumb-width: 16px;
 }
 body {
   margin: 0;
@@ -47,25 +48,43 @@ label {
   flex-direction: column;
   gap: 6px;
 }
-input[type="number"] {
+input[type=range] {
+  appearance: none;
   width: 100%;
-  box-sizing: border-box;
-  padding: 8px;
-  font: inherit;
-  border: 1px solid #aaa;
-  border-radius: 4px;
+  height: 6px;
+  margin: 8px 0;
+  background: #ddd;
+  border-radius: 3px;
 }
-input[type="range"] {
-  width: 100%;
-  margin: 0;
-  accent-color: #557d9e;
+input[type=range]::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb-width);
+  height: var(--thumb-width);
+  border-radius: 50%;
+  background: #557d9e;
+  cursor: pointer;
+}
+input[type=range]::-moz-range-thumb {
+  width: var(--thumb-width);
+  height: var(--thumb-width);
+  border: none;
+  border-radius: 50%;
+  background: #557d9e;
+  cursor: pointer;
+}
+.ticks {
+  display: flex;
+  justify-content: space-between;
+  margin-inline: calc(var(--thumb-width) / 2);
+  font-size: 12px;
+}
+.ticks > span {
+  width: 0;
+  display: flex;
+  justify-content: center;
 }
 output {
   font-weight: bold;
-}
-.ticks {
-  font-size: 12px;
-  word-spacing: 5px;
 }
 #chart svg {
   width: 100%;

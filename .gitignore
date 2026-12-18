@@ -1,6 +1,9 @@
 # macOS system files
 .DS_Store
 
+# project specifics
+/public/distr.wasm
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]

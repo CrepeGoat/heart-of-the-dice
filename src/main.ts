@@ -1,13 +1,89 @@
+import './style.css';
 import { loadDistributionModule } from './distr';
+import coffee from '../assets/bmc-button.png';
 
-const app = document.querySelector<HTMLDivElement>('#app')!;
-const pre = document.createElement('pre');
-app.replaceChildren(pre);
+const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const keep = el<HTMLInputElement>('keep');
+const sides = el<HTMLInputElement>('sides');
+const drop = el<HTMLInputElement>('drop');
+const bias = el<HTMLInputElement>('bias');
+const controls = el<HTMLFieldSetElement>('controls');
+const status = el('status');
+const chart = el('chart');
+const faces = [2, 4, 6, 8, 10, 12, 20, 100];
+el<HTMLImageElement>('coffee').src = coffee;
 
-try {
-    const distr = await loadDistributionModule();
-    const { offset, probs } = distr.calcProbs(6, 3, 1, false);
-    pre.textContent = JSON.stringify({ offset, probs: Array.from(probs) }, null, 2);
-} catch (error) {
-    pre.textContent = String(error);
+function drawChart(offset: number, probs: Float64Array) {
+    const width = 900, height = 360, left = 72, top = 20;
+    const w = width - left - 20, h = height - top - 65;
+    const peak = probs.reduce((a, b) => Math.max(a, b), 0) || 1;
+    const step = w / probs.length;
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Dice outcome probability bar chart');
+    function add(tag: string, attrs: Record<string, string | number>, text?: string, parent: Element = svg) {
+        const node = document.createElementNS(svg.namespaceURI, tag);
+        for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+        if (text !== undefined) node.textContent = text;
+        parent.append(node);
+        return node;
+    }
+    for (let i = 0; i <= 5; i++) {
+        const y = top + h * (1 - i / 5);
+        add('line', { x1: left, x2: left + w, y1: y, y2: y, class: 'grid' });
+        add('text', { x: left - 8, y: y + 4, 'text-anchor': 'end' }, Number((peak * i / 5).toPrecision(3)).toString());
+    }
+    const tickEvery = Math.max(1, Math.ceil(probs.length / 12));
+    probs.forEach((p, i) => {
+        const x = left + i * step;
+        const bar = add('rect', { x: x + step * .1, y: top + h * (1 - p / peak), width: step * .8, height: h * p / peak, class: 'bar' });
+        add('title', {}, `${offset + i}: ${p.toPrecision(6)}`, bar);
+        if (i % tickEvery === 0) add('text', { x: x + step / 2, y: top + h + 19, 'text-anchor': 'middle' }, String(offset + i));
+    });
+    add('text', { x: left + w / 2, y: height - 12, 'text-anchor': 'middle' }, 'dice outcome');
+    add('text', { transform: `translate(15 ${top + h / 2}) rotate(-90)`, 'text-anchor': 'middle' }, 'probability (per whole)');
+    chart.replaceChildren(svg);
 }
+
+async function init() {
+    const distr = await loadDistributionModule();
+    function update() {
+        const k = keep.valueAsNumber, s = faces[sides.valueAsNumber], d = drop.valueAsNumber, b = bias.valueAsNumber;
+        el('sides-value').textContent = String(s);
+        try {
+            if (![k, s, d, b].every(Number.isSafeInteger) || k < 0) {
+                throw new Error('Enter valid integer parameters.');
+            }
+            // Conservative UI limits to avoid blocking the browser on large calculations.
+            if (k + Math.abs(d) > 100 || k * s > 2000) {
+                throw new Error('Use at most 100 rolled dice and 2000 maximum kept outcome.');
+            }
+            let label = `${k + Math.abs(d)}d${s}`;
+            if (d !== 0) label += ` keep ${d < 0 ? 'highest' : 'lowest'} ${k}`;
+            if (b !== 0) label = `${d !== 0 ? `(${label})` : label} ${b < 0 ? '-' : '+'} ${Math.abs(b)}`;
+            el('dice-label').textContent = `-> ${label}`;
+            const { offset, probs } = distr.calcProbs(s, k, Math.abs(d), d > 0);
+            drawChart(offset + b, probs);
+            status.textContent = '';
+        } catch (error) {
+            chart.replaceChildren();
+            el('dice-label').textContent = '';
+            status.textContent = String(error);
+        }
+    }
+    function preset(k: number, s: number, d: number) {
+        keep.value = String(k);
+        sides.value = String(faces.indexOf(s));
+        drop.value = String(d);
+        bias.value = '0';
+        update();
+    }
+    el('advantage').onclick = () => preset(1, 20, -1);
+    el('disadvantage').onclick = () => preset(1, 20, 1);
+    el('stat').onclick = () => preset(3, 6, -1);
+    controls.addEventListener('input', update);
+    controls.disabled = false;
+    update();
+}
+init().catch(error => { status.textContent = String(error); });

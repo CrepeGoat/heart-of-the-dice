@@ -49,7 +49,7 @@ function drawChart(offset: number, probs: Float64Array) {
 async function init() {
     const distr = await loadDistributionModule();
     function update() {
-        const k = keep.valueAsNumber, s = faces[sides.valueAsNumber], d = drop.valueAsNumber, b = bias.valueAsNumber;
+        const s = faces[sides.valueAsNumber], k = keep.valueAsNumber, d = drop.valueAsNumber, b = bias.valueAsNumber;
         el('sides-value').textContent = String(s);
         try {
             if (![k, s, d, b].every(Number.isSafeInteger) || k < 0) {
@@ -72,16 +72,17 @@ async function init() {
             status.textContent = String(error);
         }
     }
-    function preset(k: number, s: number, d: number) {
+    function preset(s: number, k: number, d: number) {
         keep.value = String(k);
         sides.value = String(faces.indexOf(s));
         drop.value = String(d);
         bias.value = '0';
         update();
     }
-    el('advantage').onclick = () => preset(1, 20, -1);
-    el('disadvantage').onclick = () => preset(1, 20, 1);
-    el('stat').onclick = () => preset(3, 6, -1);
+    el('flat').onclick = () => preset(20, 1, 0);
+    el('advantage').onclick = () => preset(20, 1, - 1);
+    el('disadvantage').onclick = () => preset(20, 1, 1);
+    el('stat').onclick = () => preset(6, 3, -1);
     controls.addEventListener('input', update);
     controls.disabled = false;
     update();

@@ -8,7 +8,7 @@ pub fn ProbDistribution(comptime Offset: type) type {
 
 test "rogue failure" {
     const allocator = std.testing.allocator;
-    _ = pmf(i32, u64, allocator, 20, 1, 16, true) catch return;
+    _ = pmf(i32, u64, allocator, kdnd(i32, u64, allocator, 20, 1, 16, true) catch return) catch {};
 }
 
 pub fn pmf(

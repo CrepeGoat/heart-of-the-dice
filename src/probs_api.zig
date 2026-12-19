@@ -15,11 +15,20 @@ pub fn probs(
     comptime Offset: type,
     comptime Count: type,
     allocator: std.mem.Allocator,
+    outcomes: distr.SequenceWithOffset(Offset, Count),
+) !ProbDistribution(Offset) {
+    return outcomes.toProb(f64, allocator);
+}
+
+pub fn kdnd(
+    comptime Offset: type,
+    comptime Count: type,
+    allocator: std.mem.Allocator,
     count_faces: usize,
     count_dice_keep: usize,
     count_dice_drop: usize,
     drop_from_high: bool,
-) !ProbDistribution(Offset) {
+) !distr.SequenceWithOffset(Offset, Count) {
     if (count_faces == 0) {
         return error.ZeroDieFaces;
     }
@@ -28,30 +37,25 @@ pub fn probs(
     const roll1 = try CDO.roll1dn(allocator, count_faces);
     defer roll1.deinit(allocator);
 
-    const roll_kdn = try blk: {
-        if (count_dice_drop == 0) {
-            break :blk CDO.rollKTimes(
-                allocator,
-                roll1,
-                count_dice_keep,
-            );
-        } else if (drop_from_high) {
-            break :blk CDO.rollKTimesDropHigh(
-                allocator,
-                roll1,
-                count_dice_keep,
-                count_dice_drop,
-            );
-        } else {
-            break :blk CDO.rollKTimesDropLow(
-                allocator,
-                roll1,
-                count_dice_keep,
-                count_dice_drop,
-            );
-        }
-    };
-    defer roll_kdn.deinit(allocator);
-
-    return roll_kdn.toProb(f64, allocator);
+    if (count_dice_drop == 0) {
+        return CDO.rollKTimes(
+            allocator,
+            roll1,
+            count_dice_keep,
+        );
+    } else if (drop_from_high) {
+        return CDO.rollKTimesDropHigh(
+            allocator,
+            roll1,
+            count_dice_keep,
+            count_dice_drop,
+        );
+    } else {
+        return CDO.rollKTimesDropLow(
+            allocator,
+            roll1,
+            count_dice_keep,
+            count_dice_drop,
+        );
+    }
 }

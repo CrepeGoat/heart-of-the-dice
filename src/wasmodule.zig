@@ -14,7 +14,7 @@ export fn calc_probs(
 ) u32 {
     free_result();
     result = blk: {
-        break :blk probs.probs(
+        break :blk probs.probs(i32, u64, gpa, probs.kdnd(
             i32,
             u64,
             gpa,
@@ -22,7 +22,7 @@ export fn calc_probs(
             std.math.cast(usize, keep) orelse break :blk error.WasmOverflow,
             std.math.cast(usize, drop) orelse break :blk error.WasmOverflow,
             drop_from_high,
-        );
+        ) catch |err| break :blk err);
     } catch |err| return switch (err) {
         error.ZeroDieFaces => 1,
         error.OutOfMemory => 2,

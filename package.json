@@ -7,7 +7,7 @@
     "dev": "bun run wasm && vite",
     "build": "bun run wasm && tsc && vite build",
     "preview": "vite preview",
-    "wasm": "zig build wasm -Doptimize=ReleaseSafe && bun -e \"await Bun.write('public/distr.wasm', Bun.file('zig-out/bin/distr.wasm'))\""
+    "wasm": "zig build wasm -Doptimize=ReleaseSmall && bun -e \"await Bun.write('public/distr.wasm', Bun.file('zig-out/bin/distr.wasm'))\""
   },
   "devDependencies": {
     "typescript": "~7.0.2",

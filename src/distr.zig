@@ -844,7 +844,7 @@ test "SequenceWithOffset.toCdf" {
 
     try std.testing.expectEqualSlices(
         f64,
-        &.{ 0.125, 0.4375, 0.6875, 0.875, 1.0 },
+        &.{ 0.0, 0.125, 0.4375, 0.6875, 0.875 },
         result.seq,
     );
     // the function modifies the original -> make sure the cnages are undone
@@ -900,7 +900,7 @@ test "SequenceWithOffset.toCcdf" {
 
     try std.testing.expectEqualSlices(
         f64,
-        &.{ 1.0, 0.875, 0.5625, 0.3125, 0.125 },
+        &.{ 0.875, 0.5625, 0.3125, 0.125, 0.0 },
         result.seq,
     );
     // the function modifies the original -> make sure the cnages are undone
@@ -1078,7 +1078,7 @@ pub fn SequenceWithOffset(Offset: type, Count: type) type {
             for (self.seq) |x| {
                 sum = try std.math.add(Count, sum, x);
             }
-            const sum_float = @as(F, @floatFromInt(sum));
+            const sum_float: F = @floatFromInt(sum);
             if (!std.math.isFinite(sum_float)) {
                 return error.FloatOverflow;
             }
@@ -1111,14 +1111,28 @@ pub fn SequenceWithOffset(Offset: type, Count: type) type {
             for (1..self.seq.len) |i| {
                 self.seq[i] = try std.math.add(Count, self.seq[i - 1], self.seq[i]);
             }
+            const sum = self.seq[self.seq.len - 1];
+            {
+                var i = self.seq.len - 1;
+                while (i > 0) : (i -= 1) {
+                    self.seq[i] = self.seq[i - 1];
+                }
+            }
+            self.seq[0] = 0;
+
             defer {
+                for (0..self.seq.len - 1) |i| {
+                    self.seq[i] = self.seq[i + 1];
+                }
+                self.seq[self.seq.len - 1] = sum;
+
                 var i = self.seq.len - 1;
                 while (i > 0) : (i -= 1) {
                     self.seq[i] -= self.seq[i - 1];
                 }
             }
 
-            const sum_float = @as(F, @floatFromInt(self.seq[self.seq.len - 1]));
+            const sum_float: F = @floatFromInt(sum);
             if (!std.math.isFinite(sum_float)) {
                 return error.FloatOverflow;
             }
@@ -1155,14 +1169,27 @@ pub fn SequenceWithOffset(Offset: type, Count: type) type {
                     self.seq[i] = try std.math.add(Count, self.seq[i], self.seq[i + 1]);
                 }
             }
+            const sum = self.seq[0];
+            for (0..self.seq.len - 1) |i| {
+                self.seq[i] = self.seq[i + 1];
+            }
+            self.seq[self.seq.len - 1] = 0;
 
             defer {
+                {
+                    var i = self.seq.len - 1;
+                    while (i > 0) : (i -= 1) {
+                        self.seq[i] = self.seq[i - 1];
+                    }
+                    self.seq[0] = sum;
+                }
+
                 for (0..self.seq.len - 1) |i| {
                     self.seq[i] -= self.seq[i + 1];
                 }
             }
 
-            const sum_float = @as(F, @floatFromInt(self.seq[0]));
+            const sum_float: F = @floatFromInt(sum);
             if (!std.math.isFinite(sum_float)) {
                 return error.FloatOverflow;
             }

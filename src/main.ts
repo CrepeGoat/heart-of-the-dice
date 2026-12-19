@@ -42,8 +42,9 @@ function drawChart(
         return node;
     }
 
-    for (let i = 0; i <= 5; i++) {
-        const y = top + h * (1 - i / 5);
+    const count_divs = 2
+    for (let i = 0; i <= count_divs; i++) {
+        const y = top + h * (1 - i / count_divs);
         add('line', {
             x1: left, x2: left + w,
             y1: y, y2: y,
@@ -52,7 +53,7 @@ function drawChart(
         add('text', {
             x: left - 8, y: y + 4,
             'text-anchor': 'end',
-        }, `${i * 20}%`);
+        }, `${i * (100 / count_divs)}`);
     }
 
     const tickEvery = Math.max(1, Math.ceil(pmf.length / 12));
@@ -80,9 +81,9 @@ function drawChart(
 
         add('title', {}, [
             `Outcome: ${outcome}`,
-            `P(X < ${outcome}): ${(cdf[i] * 100).toFixed(3)}%`,
-            `P(X = ${outcome}): ${(p * 100).toFixed(3)}%`,
-            `P(X > ${outcome}): ${(ccdf[i] * 100).toFixed(3)}%`,
+            `Pr(roll > ${outcome}): ${(ccdf[i] * 100).toFixed(1)}%`,
+            `Pr(roll = ${outcome}): ${(p * 100).toFixed(1)}%`,
+            `Pr(roll < ${outcome}): ${(cdf[i] * 100).toFixed(1)}%`,
         ].join('\n'), group);
 
         if (i % tickEvery === 0) {
@@ -103,7 +104,7 @@ function drawChart(
     add('text', {
         transform: `translate(15 ${top + h / 2}) rotate(-90)`,
         'text-anchor': 'middle',
-    }, 'probability');
+    }, '% chance');
 
     chart.replaceChildren(svg);
 }

@@ -14,7 +14,7 @@ export fn calc_probs(
 ) u32 {
     free_result();
     result = blk: {
-        break :blk probs.probs(i32, u64, gpa, probs.kdnd(
+        break :blk probs.pmf(i32, u64, gpa, probs.kdnd(
             i32,
             u64,
             gpa,

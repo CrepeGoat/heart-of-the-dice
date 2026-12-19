@@ -8,16 +8,34 @@ pub fn ProbDistribution(comptime Offset: type) type {
 
 test "rogue failure" {
     const allocator = std.testing.allocator;
-    _ = probs(i32, u64, allocator, 20, 1, 16, true) catch return;
+    _ = pmf(i32, u64, allocator, 20, 1, 16, true) catch return;
 }
 
-pub fn probs(
+pub fn pmf(
     comptime Offset: type,
     comptime Count: type,
     allocator: std.mem.Allocator,
     outcomes: distr.SequenceWithOffset(Offset, Count),
 ) !ProbDistribution(Offset) {
-    return outcomes.toProb(f64, allocator);
+    return outcomes.toPmf(f64, allocator);
+}
+
+pub fn cdf(
+    comptime Offset: type,
+    comptime Count: type,
+    allocator: std.mem.Allocator,
+    outcomes: distr.SequenceWithOffset(Offset, Count),
+) !ProbDistribution(Offset) {
+    return outcomes.toCdf(f64, allocator);
+}
+
+pub fn ccdf(
+    comptime Offset: type,
+    comptime Count: type,
+    allocator: std.mem.Allocator,
+    outcomes: distr.SequenceWithOffset(Offset, Count),
+) !ProbDistribution(Offset) {
+    return outcomes.toCcdf(f64, allocator);
 }
 
 pub fn kdnd(

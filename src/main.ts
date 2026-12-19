@@ -52,12 +52,8 @@ async function init() {
         const s = faces[sides.valueAsNumber], k = keep.valueAsNumber, d = drop.valueAsNumber, b = bias.valueAsNumber;
         el('sides-value').textContent = String(s);
         try {
-            if (![k, s, d, b].every(Number.isSafeInteger) || k < 0) {
+            if (![s, k, d, b].every(Number.isSafeInteger) || k < 0) {
                 throw new Error('Enter valid integer parameters.');
-            }
-            // Conservative UI limits to avoid blocking the browser on large calculations.
-            if (k + Math.abs(d) > 100 || k * s > 2000) {
-                throw new Error('Use at most 100 rolled dice and 2000 maximum kept outcome.');
             }
             let label = `${k + Math.abs(d)}d${s}`;
             if (d !== 0) label += ` keep ${d < 0 ? 'highest' : 'lowest'} ${k}`;

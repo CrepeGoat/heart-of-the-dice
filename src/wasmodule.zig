@@ -3,8 +3,9 @@ const probs = @import("probs_api");
 
 const gpa = std.heap.wasm_allocator;
 // One outstanding result per WASM instance.
-const Distribution = probs.ProbDistribution(i32);
-var result: ?Distribution = null;
+const Distr = probs.ProbDistribution(i32);
+const ResultType = struct { pmf: Distr, cdf: Distr, ccdf: Distr };
+var result: ?ResultType = null;
 
 export fn calc_probs(
     faces: u32,
@@ -14,7 +15,7 @@ export fn calc_probs(
 ) u32 {
     free_result();
     result = blk: {
-        break :blk probs.pmf(i32, u64, gpa, probs.kdnd(
+        const outcomes = probs.kdnd(
             i32,
             u64,
             gpa,
@@ -22,7 +23,13 @@ export fn calc_probs(
             std.math.cast(usize, keep) orelse break :blk error.WasmOverflow,
             std.math.cast(usize, drop) orelse break :blk error.WasmOverflow,
             drop_from_high,
-        ) catch |err| break :blk err);
+        ) catch |err| break :blk err;
+
+        break :blk ResultType{
+            .pmf = probs.pmf(i32, u64, gpa, outcomes) catch |err| break :blk err,
+            .cdf = probs.cdf(i32, u64, gpa, outcomes) catch |err| break :blk err,
+            .ccdf = probs.ccdf(i32, u64, gpa, outcomes) catch |err| break :blk err,
+        };
     } catch |err| return switch (err) {
         error.ZeroDieFaces => 1,
         error.OutOfMemory => 2,
@@ -34,18 +41,22 @@ export fn calc_probs(
 }
 
 export fn result_ptr() usize {
-    return if (result) |r| @intFromPtr(r.seq.ptr) else 0;
+    return if (result) |r| @intFromPtr(r.pmf.seq.ptr) else 0;
 }
 
 export fn result_len() usize {
-    return if (result) |r| r.seq.len else 0;
+    return if (result) |r| r.pmf.seq.len else 0;
 }
 
 export fn result_offset() i32 {
-    return if (result) |r| r.index_first else 0;
+    return if (result) |r| r.pmf.index_first else 0;
 }
 
 export fn free_result() void {
-    if (result) |r| r.deinit(gpa);
-    result = null;
+    if (result) |r| {
+        r.pmf.deinit(gpa);
+        r.cdf.deinit(gpa);
+        r.ccdf.deinit(gpa);
+        result = null;
+    }
 }

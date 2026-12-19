@@ -795,6 +795,19 @@ test "SequenceWithOffset.toPmf" {
     );
 }
 
+test "SequenceWithOffset.toPmf doesn't error on zero-length sequence" {
+    const SeqWOffset = SequenceWithOffset(usize, u8);
+    const allocator = std.testing.allocator;
+
+    var seq = SeqWOffset{
+        .index_first = 3,
+        .seq = @constCast(@as([]const u8, &.{})),
+    };
+    const result = try seq.toPmf(f64, allocator);
+
+    try std.testing.expectEqualSlices(f64, &[_]f64{}, result.seq);
+}
+
 test "SequenceWithOffset.toPmf errors on sum larger than int max" {
     const SeqWOffset = SequenceWithOffset(usize, u8);
     const allocator = std.testing.allocator;
@@ -836,6 +849,19 @@ test "SequenceWithOffset.toCdf" {
     );
 }
 
+test "SequenceWithOffset.toCdf doesn't error on zero-length sequence" {
+    const SeqWOffset = SequenceWithOffset(usize, u8);
+    const allocator = std.testing.allocator;
+
+    var seq = SeqWOffset{
+        .index_first = 3,
+        .seq = @constCast(@as([]const u8, &.{})),
+    };
+    const result = try seq.toCdf(f64, allocator);
+
+    try std.testing.expectEqualSlices(f64, &[_]f64{}, result.seq);
+}
+
 test "SequenceWithOffset.toCdf errors on sum larger than int max" {
     const SeqWOffset = SequenceWithOffset(usize, u8);
     const allocator = std.testing.allocator;
@@ -871,6 +897,19 @@ test "SequenceWithOffset.toCcdf" {
         &.{ 1.0, 0.875, 0.5625, 0.3125, 0.125 },
         result.seq,
     );
+}
+
+test "SequenceWithOffset.toCcdf doesn't error on zero-length sequence" {
+    const SeqWOffset = SequenceWithOffset(usize, u8);
+    const allocator = std.testing.allocator;
+
+    var seq = SeqWOffset{
+        .index_first = 3,
+        .seq = @constCast(@as([]const u8, &.{})),
+    };
+    const result = try seq.toCcdf(f64, allocator);
+
+    try std.testing.expectEqualSlices(f64, &[_]f64{}, result.seq);
 }
 
 test "SequenceWithOffset.toCcdf errors on sum larger than int max" {
@@ -1015,6 +1054,12 @@ pub fn SequenceWithOffset(Offset: type, Count: type) type {
             Overflow,
             FloatOverflow,
         })!SequenceWithOffset(Offset, F) {
+            if (self.seq.len == 0) {
+                return SequenceWithOffset(Offset, F){
+                    .seq = try allocator.alloc(F, 0),
+                    .index_first = self.index_first,
+                };
+            }
             @setFloatMode(.optimized);
 
             var sum: Count = 0;
@@ -1043,6 +1088,12 @@ pub fn SequenceWithOffset(Offset: type, Count: type) type {
             Overflow,
             FloatOverflow,
         })!SequenceWithOffset(Offset, F) {
+            if (self.seq.len == 0) {
+                return SequenceWithOffset(Offset, F){
+                    .seq = try allocator.alloc(F, 0),
+                    .index_first = self.index_first,
+                };
+            }
             @setFloatMode(.optimized);
 
             for (1..self.seq.len) |i| {
@@ -1077,6 +1128,12 @@ pub fn SequenceWithOffset(Offset: type, Count: type) type {
             Overflow,
             FloatOverflow,
         })!SequenceWithOffset(Offset, F) {
+            if (self.seq.len == 0) {
+                return SequenceWithOffset(Offset, F){
+                    .seq = try allocator.alloc(F, 0),
+                    .index_first = self.index_first,
+                };
+            }
             @setFloatMode(.optimized);
 
             {

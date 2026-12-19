@@ -59,8 +59,8 @@ async function init() {
             if (d !== 0) label += ` keep ${d < 0 ? 'highest' : 'lowest'} ${k}`;
             if (b !== 0) label = `${d !== 0 ? `(${label})` : label} ${b < 0 ? '-' : '+'} ${Math.abs(b)}`;
             el('dice-label').textContent = `-> ${label}`;
-            const { offset, probs } = distr.calcProbs(s, k, Math.abs(d), d > 0);
-            drawChart(offset + b, probs);
+            const { offset, pmf, cdf, ccdf } = distr.calcProbs(s, k, Math.abs(d), d > 0);
+            drawChart(offset + b, pmf);
             status.textContent = '';
         } catch (error) {
             chart.replaceChildren();

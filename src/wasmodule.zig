@@ -40,8 +40,16 @@ export fn calc_probs(
     return 0;
 }
 
-export fn result_ptr() usize {
+export fn pmf_ptr() usize {
     return if (result) |r| @intFromPtr(r.pmf.seq.ptr) else 0;
+}
+
+export fn cdf_ptr() usize {
+    return if (result) |r| @intFromPtr(r.cdf.seq.ptr) else 0;
+}
+
+export fn ccdf_ptr() usize {
+    return if (result) |r| @intFromPtr(r.ccdf.seq.ptr) else 0;
 }
 
 export fn result_len() usize {

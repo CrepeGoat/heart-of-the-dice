@@ -63,19 +63,15 @@ function drawChart(
         const group = add('g', {});
 
         const segments = [
-            { prob: cdf[i], color: '#6489b5' },
-            { prob: p, color: '#e5a04b' },
-            { prob: ccdf[i], color: '#83b5a0' },
+            { prob: cdf[i], prob_cum_inv: ccdf[i] + p, color: '#6489b5', },
+            { prob: p, prob_cum_inv: ccdf[i], color: '#e5a04b', },
+            { prob: ccdf[i], prob_cum_inv: 0, color: '#83b5a0', },
         ];
 
-        let cumulative = 0;
-
-        for (const { prob, color } of segments) {
-            cumulative += prob;
-
+        for (const { prob, prob_cum_inv, color } of segments) {
             add('rect', {
                 x: x + step * .1,
-                y: top + h * (1 - cumulative),
+                y: top + h * prob_cum_inv,
                 width: step * .8,
                 height: h * prob,
                 fill: color,

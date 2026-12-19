@@ -118,3 +118,12 @@ output {
     padding: 16px;
   }
 }
+.bar-cdf {
+    fill: #AEEFFC;
+}
+.bar-pmf {
+    fill: #B2FCAE;
+}
+.bar-ccdf {
+    fill: #FBFCAE;
+}

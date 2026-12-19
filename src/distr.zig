@@ -777,7 +777,7 @@ test "SequenceWithOffset.scaleBy" {
     try std.testing.expectEqualSlices(i32, &[_]i32{ 5, 10, 15, 20 }, seq.seq);
 }
 
-test "SequenceWithOffset.toProb" {
+test "SequenceWithOffset.toPmf" {
     const SeqWOffset = SequenceWithOffset(usize, u32);
     const allocator = std.testing.allocator;
 
@@ -785,7 +785,7 @@ test "SequenceWithOffset.toProb" {
         .index_first = 3,
         .seq = @constCast(@as([]const u32, &.{ 2, 5, 4, 3, 2 })), // sum = 16 = 2^4
     };
-    const result = try seq.toProb(f64, allocator);
+    const result = try seq.toPmf(f64, allocator);
     defer result.deinit(allocator);
 
     try std.testing.expectEqualSlices(
@@ -795,7 +795,20 @@ test "SequenceWithOffset.toProb" {
     );
 }
 
-test "SequenceWithOffset.toProb errors on sum larger than int max" {
+test "SequenceWithOffset.toPmf doesn't error on zero-length sequence" {
+    const SeqWOffset = SequenceWithOffset(usize, u8);
+    const allocator = std.testing.allocator;
+
+    var seq = SeqWOffset{
+        .index_first = 3,
+        .seq = @constCast(@as([]const u8, &.{})),
+    };
+    const result = try seq.toPmf(f64, allocator);
+
+    try std.testing.expectEqualSlices(f64, &[_]f64{}, result.seq);
+}
+
+test "SequenceWithOffset.toPmf errors on sum larger than int max" {
     const SeqWOffset = SequenceWithOffset(usize, u8);
     const allocator = std.testing.allocator;
 
@@ -803,10 +816,10 @@ test "SequenceWithOffset.toProb errors on sum larger than int max" {
         .index_first = 3,
         .seq = @constCast(@as([]const u8, &.{ 255, 255 })),
     };
-    try std.testing.expectEqual(error.Overflow, seq.toProb(f64, allocator));
+    try std.testing.expectEqual(error.Overflow, seq.toPmf(f64, allocator));
 }
 
-test "SequenceWithOffset.toProb errors on sum larger than float resolution" {
+test "SequenceWithOffset.toPmf errors on sum larger than float resolution" {
     const SeqWOffset = SequenceWithOffset(usize, u64);
     const allocator = std.testing.allocator;
 
@@ -814,7 +827,119 @@ test "SequenceWithOffset.toProb errors on sum larger than float resolution" {
         .index_first = 3,
         .seq = @constCast(@as([]const u64, &.{std.math.maxInt(u64)})),
     };
-    try std.testing.expectEqual(error.FloatOverflow, seq.toProb(f16, allocator));
+    try std.testing.expectEqual(error.FloatOverflow, seq.toPmf(f16, allocator));
+}
+
+test "SequenceWithOffset.toCdf" {
+    const SeqWOffset = SequenceWithOffset(usize, u32);
+    const allocator = std.testing.allocator;
+
+    var buffer = [_]u32{ 2, 5, 4, 3, 2 };
+    var seq = SeqWOffset{
+        .index_first = 3,
+        .seq = &buffer, // sum = 16 = 2^4
+    };
+    const result = try seq.toCdf(f64, allocator);
+    defer result.deinit(allocator);
+
+    try std.testing.expectEqualSlices(
+        f64,
+        &.{ 0.0, 0.125, 0.4375, 0.6875, 0.875 },
+        result.seq,
+    );
+    // the function modifies the original -> make sure the cnages are undone
+    try std.testing.expectEqualSlices(
+        u32,
+        &.{ 2, 5, 4, 3, 2 },
+        seq.seq,
+    );
+}
+
+test "SequenceWithOffset.toCdf doesn't error on zero-length sequence" {
+    const SeqWOffset = SequenceWithOffset(usize, u8);
+    const allocator = std.testing.allocator;
+
+    var seq = SeqWOffset{
+        .index_first = 3,
+        .seq = @constCast(@as([]const u8, &.{})),
+    };
+    const result = try seq.toCdf(f64, allocator);
+
+    try std.testing.expectEqualSlices(f64, &[_]f64{}, result.seq);
+}
+
+test "SequenceWithOffset.toCdf errors on sum larger than int max" {
+    const SeqWOffset = SequenceWithOffset(usize, u8);
+    const allocator = std.testing.allocator;
+
+    var buffer = [_]u8{ 255, 255 };
+    var seq = SeqWOffset{ .index_first = 3, .seq = &buffer };
+    try std.testing.expectEqual(error.Overflow, seq.toCdf(f64, allocator));
+}
+
+test "SequenceWithOffset.toCdf errors on sum larger than float resolution" {
+    const SeqWOffset = SequenceWithOffset(usize, u64);
+    const allocator = std.testing.allocator;
+
+    var buffer = [_]u64{std.math.maxInt(u64)};
+    var seq = SeqWOffset{ .index_first = 3, .seq = &buffer };
+    try std.testing.expectEqual(error.FloatOverflow, seq.toCdf(f16, allocator));
+}
+
+test "SequenceWithOffset.toCcdf" {
+    const SeqWOffset = SequenceWithOffset(usize, u32);
+    const allocator = std.testing.allocator;
+
+    var buffer = [_]u32{ 2, 5, 4, 3, 2 };
+    var seq = SeqWOffset{
+        .index_first = 3,
+        .seq = &buffer, // sum = 16 = 2^4
+    };
+    const result = try seq.toCcdf(f64, allocator);
+    defer result.deinit(allocator);
+
+    try std.testing.expectEqualSlices(
+        f64,
+        &.{ 0.875, 0.5625, 0.3125, 0.125, 0.0 },
+        result.seq,
+    );
+    // the function modifies the original -> make sure the cnages are undone
+    try std.testing.expectEqualSlices(
+        u32,
+        &.{ 2, 5, 4, 3, 2 },
+        seq.seq,
+    );
+}
+
+test "SequenceWithOffset.toCcdf doesn't error on zero-length sequence" {
+    const SeqWOffset = SequenceWithOffset(usize, u8);
+    const allocator = std.testing.allocator;
+
+    var seq = SeqWOffset{
+        .index_first = 3,
+        .seq = @constCast(@as([]const u8, &.{})),
+    };
+    const result = try seq.toCcdf(f64, allocator);
+
+    try std.testing.expectEqualSlices(f64, &[_]f64{}, result.seq);
+}
+
+test "SequenceWithOffset.toCcdf errors on sum larger than int max" {
+    const SeqWOffset = SequenceWithOffset(usize, u8);
+    const allocator = std.testing.allocator;
+
+    var buffer = [_]u8{ 255, 255 };
+    var seq = SeqWOffset{ .index_first = 3, .seq = &buffer };
+    try std.testing.expectEqual(error.Overflow, seq.toCcdf(f64, allocator));
+}
+
+test "SequenceWithOffset.toCcdf errors on sum larger than float resolution" {
+    const SeqWOffset = SequenceWithOffset(usize, u64);
+    const allocator = std.testing.allocator;
+
+    var buffer = [_]u64{std.math.maxInt(u64)};
+    var seq = SeqWOffset{ .index_first = 3, .seq = &buffer };
+    try std.testing.expectEqual(error.FloatOverflow, seq.toCcdf(f16, allocator));
 }
 
 /// A sequence of numbers, offset from zero by a set amount.
@@ -933,7 +1058,7 @@ pub fn SequenceWithOffset(Offset: type, Count: type) type {
             return .{ .index_first = self.index_first, .seq = buffer };
         }
 
-        pub fn toProb(
+        pub fn toPmf(
             self: Self,
             comptime F: type,
             allocator: std.mem.Allocator,
@@ -941,13 +1066,130 @@ pub fn SequenceWithOffset(Offset: type, Count: type) type {
             Overflow,
             FloatOverflow,
         })!SequenceWithOffset(Offset, F) {
+            if (self.seq.len == 0) {
+                return SequenceWithOffset(Offset, F){
+                    .seq = try allocator.alloc(F, 0),
+                    .index_first = self.index_first,
+                };
+            }
             @setFloatMode(.optimized);
 
             var sum: Count = 0;
             for (self.seq) |x| {
                 sum = try std.math.add(Count, sum, x);
             }
-            const sum_float = @as(F, @floatFromInt(sum));
+            const sum_float: F = @floatFromInt(sum);
+            if (!std.math.isFinite(sum_float)) {
+                return error.FloatOverflow;
+            }
+
+            const convertValue = struct {
+                fn func(factor: F, y: Count) F {
+                    return @as(F, @floatFromInt(y)) * factor;
+                }
+            }.func;
+
+            return self.applyFnToValues(allocator, 1.0 / sum_float, convertValue);
+        }
+
+        pub fn toCdf(
+            self: Self,
+            comptime F: type,
+            allocator: std.mem.Allocator,
+        ) (std.mem.Allocator.Error || error{
+            Overflow,
+            FloatOverflow,
+        })!SequenceWithOffset(Offset, F) {
+            if (self.seq.len == 0) {
+                return SequenceWithOffset(Offset, F){
+                    .seq = try allocator.alloc(F, 0),
+                    .index_first = self.index_first,
+                };
+            }
+            @setFloatMode(.optimized);
+
+            for (1..self.seq.len) |i| {
+                self.seq[i] = try std.math.add(Count, self.seq[i - 1], self.seq[i]);
+            }
+            const sum = self.seq[self.seq.len - 1];
+            {
+                var i = self.seq.len - 1;
+                while (i > 0) : (i -= 1) {
+                    self.seq[i] = self.seq[i - 1];
+                }
+            }
+            self.seq[0] = 0;
+
+            defer {
+                for (0..self.seq.len - 1) |i| {
+                    self.seq[i] = self.seq[i + 1];
+                }
+                self.seq[self.seq.len - 1] = sum;
+
+                var i = self.seq.len - 1;
+                while (i > 0) : (i -= 1) {
+                    self.seq[i] -= self.seq[i - 1];
+                }
+            }
+
+            const sum_float: F = @floatFromInt(sum);
+            if (!std.math.isFinite(sum_float)) {
+                return error.FloatOverflow;
+            }
+
+            const convertValue = struct {
+                fn func(factor: F, y: Count) F {
+                    return @as(F, @floatFromInt(y)) * factor;
+                }
+            }.func;
+
+            return self.applyFnToValues(allocator, 1.0 / sum_float, convertValue);
+        }
+
+        pub fn toCcdf(
+            self: Self,
+            comptime F: type,
+            allocator: std.mem.Allocator,
+        ) (std.mem.Allocator.Error || error{
+            Overflow,
+            FloatOverflow,
+        })!SequenceWithOffset(Offset, F) {
+            if (self.seq.len == 0) {
+                return SequenceWithOffset(Offset, F){
+                    .seq = try allocator.alloc(F, 0),
+                    .index_first = self.index_first,
+                };
+            }
+            @setFloatMode(.optimized);
+
+            {
+                var i = self.seq.len - 1;
+                while (i > 0) {
+                    i -= 1;
+                    self.seq[i] = try std.math.add(Count, self.seq[i], self.seq[i + 1]);
+                }
+            }
+            const sum = self.seq[0];
+            for (0..self.seq.len - 1) |i| {
+                self.seq[i] = self.seq[i + 1];
+            }
+            self.seq[self.seq.len - 1] = 0;
+
+            defer {
+                {
+                    var i = self.seq.len - 1;
+                    while (i > 0) : (i -= 1) {
+                        self.seq[i] = self.seq[i - 1];
+                    }
+                    self.seq[0] = sum;
+                }
+
+                for (0..self.seq.len - 1) |i| {
+                    self.seq[i] -= self.seq[i + 1];
+                }
+            }
+
+            const sum_float: F = @floatFromInt(sum);
             if (!std.math.isFinite(sum_float)) {
                 return error.FloatOverflow;
             }

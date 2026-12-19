@@ -1,7 +1,9 @@
 interface DistrExports extends WebAssembly.Exports {
     memory: WebAssembly.Memory;
-    calc_probs(faces: number, keep: number, drop: number, dropHigh: number): number;
-    result_ptr(): number;
+    calc_probs(faces: number, keep: number, drop: number, dropHigh: boolean): number;
+    pmf_ptr(): number;
+    cdf_ptr(): number;
+    ccdf_ptr(): number;
     result_len(): number;
     result_offset(): number;
     free_result(): void;
@@ -20,16 +22,26 @@ export async function loadDistributionModule() {
                     throw new RangeError('Dice parameters must be nonnegative i32 integers');
                 }
             }
-            const status = wasm.calc_probs(faces, keep, drop, Number(dropHigh));
+            const status = wasm.calc_probs(faces, keep, drop, dropHigh);
             if (status !== 0) throw new Error(`Distribution calculation failed (${status})`);
             try {
                 const offset = wasm.result_offset();
-                const probs = new Float64Array(
+                const pmf = new Float64Array(
                     wasm.memory.buffer,
-                    wasm.result_ptr() >>> 0,
+                    wasm.pmf_ptr() >>> 0,
                     wasm.result_len() >>> 0,
                 ).slice();
-                return { offset, probs };
+                const cdf = new Float64Array(
+                    wasm.memory.buffer,
+                    wasm.cdf_ptr() >>> 0,
+                    wasm.result_len() >>> 0,
+                ).slice();
+                const ccdf = new Float64Array(
+                    wasm.memory.buffer,
+                    wasm.ccdf_ptr() >>> 0,
+                    wasm.result_len() >>> 0,
+                ).slice();
+                return { offset, pmf, cdf, ccdf };
             } finally {
                 wasm.free_result();
             }

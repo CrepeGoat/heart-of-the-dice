@@ -847,6 +847,12 @@ test "SequenceWithOffset.toCdf" {
         &.{ 0.125, 0.4375, 0.6875, 0.875, 1.0 },
         result.seq,
     );
+    // the function modifies the original -> make sure the cnages are undone
+    try std.testing.expectEqualSlices(
+        u32,
+        &.{ 2, 5, 4, 3, 2 },
+        seq.seq,
+    );
 }
 
 test "SequenceWithOffset.toCdf doesn't error on zero-length sequence" {
@@ -896,6 +902,12 @@ test "SequenceWithOffset.toCcdf" {
         f64,
         &.{ 1.0, 0.875, 0.5625, 0.3125, 0.125 },
         result.seq,
+    );
+    // the function modifies the original -> make sure the cnages are undone
+    try std.testing.expectEqualSlices(
+        u32,
+        &.{ 2, 5, 4, 3, 2 },
+        seq.seq,
     );
 }
 

@@ -6,6 +6,11 @@ pub fn ProbDistribution(comptime Offset: type) type {
     return distr.SequenceWithOffset(Offset, f64);
 }
 
+test "rogue failure" {
+    const allocator = std.testing.allocator;
+    _ = probs(i32, u64, allocator, 20, 1, 16, true) catch return;
+}
+
 pub fn probs(
     comptime Offset: type,
     comptime Count: type,

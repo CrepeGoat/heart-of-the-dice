@@ -877,7 +877,7 @@ pub fn SequenceWithOffset(Offset: type, Count: type) type {
             };
         }
 
-        pub fn addValues(self: Self, allocator: std.mem.Allocator, other: Self) AllocSelf {
+        pub fn addValues(self: Self, allocator: std.mem.Allocator, other: Self) (std.mem.Allocator.Error || error{Overflow})!Self {
             if (self.seq.len == 0) {
                 return other.copy(allocator);
             }
@@ -888,6 +888,7 @@ pub fn SequenceWithOffset(Offset: type, Count: type) type {
             const index_low = @min(self.index_first, other.index_first);
             const index_high = @max(self.index_last(), other.index_last());
             var seq = try allocator.alloc(Count, @intCast(index_high - index_low));
+            errdefer allocator.free(seq);
 
             @memset(seq, 0);
             {
@@ -898,7 +899,7 @@ pub fn SequenceWithOffset(Offset: type, Count: type) type {
             {
                 const index1 = @as(usize, @intCast(other.index_first - index_low));
                 for (other.seq, index1..) |si, i| {
-                    seq[i] += si;
+                    seq[i] = try std.math.add(Count, seq[i], si);
                 }
             }
 

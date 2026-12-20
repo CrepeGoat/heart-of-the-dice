@@ -6,7 +6,7 @@ const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as
 const keep = el<HTMLInputElement>('keep');
 const sides = el<HTMLInputElement>('sides');
 const drop = el<HTMLInputElement>('drop');
-const bias = el<HTMLInputElement>('bias');
+const modifier = el<HTMLInputElement>('modifier');
 const controls = el<HTMLFieldSetElement>('controls');
 const status = el('status');
 const chart = el('chart');
@@ -112,7 +112,7 @@ function drawChart(
 async function init() {
     const distr = await loadDistributionModule();
     function update() {
-        const s = faces[sides.valueAsNumber], k = keep.valueAsNumber, d = drop.valueAsNumber, b = bias.valueAsNumber;
+        const s = faces[sides.valueAsNumber], k = keep.valueAsNumber, d = drop.valueAsNumber, b = modifier.valueAsNumber;
         el('sides-value').textContent = String(s);
         try {
             if (![s, k, d, b].every(Number.isSafeInteger) || k < 0) {
@@ -135,7 +135,7 @@ async function init() {
         keep.value = String(k);
         sides.value = String(faces.indexOf(s));
         drop.value = String(d);
-        bias.value = '0';
+        modifier.value = '0';
         update();
     }
     el('flat').onclick = () => preset(20, 1, 0);

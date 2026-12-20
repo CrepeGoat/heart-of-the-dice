@@ -24,17 +24,13 @@ jobs:
       - uses: DeterminateSystems/magic-nix-cache-action@v15
       
       - name: Build website
-        run: |
-          nix develop --command bash -c '
-            bun install --frozen-lockfile &&
-            bun run build
-          '
+        run: nix build
 
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: ./result/dist
 
   deploy:
     needs: build

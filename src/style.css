@@ -225,6 +225,19 @@ output {
   stroke-dasharray: 3 3;
 }
 
+#chart .summary-callout {
+  stroke: #333;
+  stroke-opacity: 0.2;
+  stroke-width: 1;
+}
+
+#chart .summary-callout-leader {
+  stroke: var(--color-chart-text);
+  stroke-opacity: 0.5;
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  pointer-events: none;
+}
 
 /* Miscellaneous */
 

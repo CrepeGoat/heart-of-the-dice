@@ -267,9 +267,19 @@ function drawChart(
         const xCenter = xLeft + barWidth + gap;
         const xRight = xCenter + barWidth + gap;
 
+        const bottom = top + h;
+
+        const calloutHeight = 40;
+        const calloutGap = 8;
+        const minSegmentHeight = 44;
+
+        const upperCalloutY = top - calloutGap - calloutHeight;
+        const lowerCalloutY = bottom + calloutGap;
+        const pmfCalloutY = lowerCalloutY + calloutHeight + calloutGap;
+
         add('text', {
             x: summaryLeft + summaryWidth / 2,
-            y: top - 10,
+            y: 17,
             'text-anchor': 'middle',
             class: 'summary-heading',
         }, `Outcome: ${outcome}`, summary);
@@ -289,52 +299,93 @@ function drawChart(
             }, undefined, summary);
         }
 
+        function label(
+            cx: number,
+            cy: number,
+            prob: number,
+            comparison: string,
+        ) {
+            add('text', {
+                x: cx,
+                y: cy - 5,
+                'text-anchor': 'middle',
+                class: 'summary-label',
+            }, comparison, summary);
+
+            add('text', {
+                x: cx,
+                y: cy + 15,
+                'text-anchor': 'middle',
+                class: 'summary-percent',
+            }, `${(prob * 100).toFixed(1)}%`, summary);
+        }
+
+        function callout(
+            x: number,
+            y: number,
+            prob: number,
+            probAbove: number,
+            comparison: string,
+            className: string,
+        ) {
+            const cx = x + barWidth / 2;
+            const anchorY = top + h * (probAbove + prob / 2);
+
+            const above = y < top;
+            const endpointY = above ? y + calloutHeight : y;
+
+            // Connect the callout to its actual probability segment.
+            add('line', {
+                x1: cx,
+                x2: cx,
+                y1: anchorY,
+                y2: endpointY,
+                class: 'summary-callout-leader',
+            }, undefined, summary);
+
+            add('rect', {
+                x,
+                y,
+                width: barWidth,
+                height: calloutHeight,
+                rx: 4,
+                class: `${className} summary-callout`,
+            }, undefined, summary);
+
+            label(
+                cx,
+                y + calloutHeight / 2 - 2,
+                prob,
+                comparison,
+            );
+        }
+
         function annotation(
             x: number,
             prob: number,
             probAbove: number,
-            label: string,
+            comparison: string,
+            className: string,
+            tail: 'upper' | 'lower',
         ) {
-            const cx = x + barWidth / 2;
-            const cy = top + h * (probAbove + prob / 2);
-            const percentage = `${(prob * 100).toFixed(1)}%`;
-
-            // Place the text inside sufficiently large segments.
-            if (h * prob >= 44) {
-                add('text', {
-                    x: cx,
-                    y: cy - 5,
-                    'text-anchor': 'middle',
-                    class: 'summary-label summary-label-inside',
-                }, label, summary);
-
-                add('text', {
-                    x: cx,
-                    y: cy + 15,
-                    'text-anchor': 'middle',
-                    class: 'summary-percent summary-label-inside',
-                }, percentage, summary);
+            if (h * prob >= minSegmentHeight) {
+                label(
+                    x + barWidth / 2,
+                    top + h * (probAbove + prob / 2),
+                    prob,
+                    comparison,
+                );
             } else {
-                // Small and zero-probability segments need
-                // labels outside their colored area.
-                const above = probAbove + prob / 2 < .5;
-                const y = above
-                    ? top + h * (probAbove + prob) + 18
-                    : top + h * probAbove - 24;
-
-                add('text', {
-                    x: cx,
-                    y,
-                    'text-anchor': 'middle',
-                    class: 'summary-label summary-label-outside',
-                }, label, summary);
-
-                add('text', {
-                    x: cx,
-                    y: y + 20,
-                    'text-anchor': 'middle',
-                    class: 'summary-percent summary-label-outside',
-                }, percentage, summary);
+                callout(
+                    x,
+                    tail === 'upper'
+                        ? upperCalloutY
+                        : lowerCalloutY,
+                    prob,
+                    probAbove,
+                    comparison,
+                    className,
+                );
             }
         }
 
@@ -349,49 +400,36 @@ function drawChart(
         // Right: inclusive lower tail only.
         segment(xRight, le, gt, 'bar-cdf');
 
-        // Draw annotations after the colored segments.
-        annotation(xLeft, ge, 0, `≥ ${outcome}`);
-        annotation(xCenter, gt, 0, `> ${outcome}`);
-        annotation(xCenter, lt, gt + eq, `< ${outcome}`);
-        annotation(xRight, le, gt, `≤ ${outcome}`);
+        // Draw the PMF callout first, so its leader line
+        // cannot obscure the other callouts or their labels.
+        callout(
+            xCenter,
+            pmfCalloutY,
+            eq,
+            gt,
+            `= ${outcome}`,
+            'bar-pmf',
+        );
 
-        // Exact-outcome probability.
-        // Give this a dedicated callout below the center bar,
-        // since the PMF segment will often be very small.
-        const cx = xCenter + barWidth / 2;
-        const calloutY = top + h + 13;
-        const calloutHeight = 42;
+        annotation(
+            xLeft, ge, 0,
+            `≥ ${outcome}`, 'bar-ccdf', 'upper',
+        );
 
-        add('line', {
-            x1: cx,
-            x2: cx,
-            y1: top + h * (gt + eq / 2),
-            y2: calloutY,
-            class: 'summary-pmf-leader',
-        }, undefined, summary);
+        annotation(
+            xCenter, gt, 0,
+            `> ${outcome}`, 'bar-ccdf', 'upper',
+        );
 
-        add('rect', {
-            x: xCenter,
-            y: calloutY,
-            width: barWidth,
-            height: calloutHeight,
-            rx: 4,
-            class: 'bar-pmf',
-        }, undefined, summary);
+        annotation(
+            xCenter, lt, gt + eq,
+            `< ${outcome}`, 'bar-cdf', 'lower',
+        );
 
-        add('text', {
-            x: cx,
-            y: calloutY + 15,
-            'text-anchor': 'middle',
-            class: 'summary-label summary-pmf-label',
-        }, `= ${outcome}`, summary);
-
-        add('text', {
-            x: cx,
-            y: calloutY + 34,
-            'text-anchor': 'middle',
-            class: 'summary-percent summary-pmf-label',
-        }, `${(eq * 100).toFixed(1)}%`, summary);
+        annotation(
+            xRight, le, gt,
+            `≤ ${outcome}`, 'bar-cdf', 'lower',
+        );
     }
 
     chart.replaceChildren(svg);

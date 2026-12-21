@@ -2,7 +2,9 @@ import './style.css';
 import { loadDistributionModule } from './distr';
 import coffee from '../assets/bmc-button.png';
 
-const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const el = <T extends HTMLElement>(id: string) =>
+    document.getElementById(id) as T;
+
 const keep = el<HTMLInputElement>('keep');
 const sides = el<HTMLInputElement>('sides');
 const drop = el<HTMLInputElement>('drop');
@@ -11,6 +13,7 @@ const controls = el<HTMLFieldSetElement>('controls');
 const status = el('status');
 const chart = el('chart');
 const faces = [2, 4, 6, 8, 10, 12, 20, 100];
+
 el<HTMLImageElement>('coffee').src = coffee;
 
 function drawChart(
@@ -19,11 +22,28 @@ function drawChart(
     cdf: Float64Array,
     ccdf: Float64Array,
 ) {
-    const width = 900, height = 360, left = 72, top = 28;
-    const right = 20;
-    const h = height - top - 65;
+    // Vertical layout.
+    const h = 267;
+
+    const calloutHeight = 40;
+    const calloutGap = 8;
+    const headingHeight = 30;
+    const padding = 8;
+
+    const upperCalloutY = headingHeight + padding;
+    const top = upperCalloutY + calloutHeight + calloutGap;
+    const bottom = top + h;
+
+    const pmfCalloutY = bottom + calloutGap;
+    const lowerCalloutY = pmfCalloutY + calloutHeight + calloutGap;
+
+    const height = lowerCalloutY + calloutHeight + padding;
 
     // Horizontal layout.
+    const width = 900;
+    const left = 72;
+    const right = 20;
+
     const summaryWidth = 240;
     const summaryGap = 24;
     const w = width - left - right - summaryWidth - summaryGap;
@@ -31,8 +51,10 @@ function drawChart(
     const step = w / pmf.length;
 
     const svg = document.createElementNS(
-        'http://www.w3.org/2000/svg', 'svg'
+        'http://www.w3.org/2000/svg',
+        'svg',
     );
+
     svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
     svg.setAttribute('role', 'group');
     svg.setAttribute(
@@ -40,22 +62,32 @@ function drawChart(
         'Interactive dice outcome stacked probability bar chart',
     );
 
-    function add(
-        tag: string,
+    function add<K extends keyof SVGElementTagNameMap>(
+        tag: K,
         attrs: Record<string, string | number>,
         text?: string,
         parent: Element = svg,
-    ) {
-        const node = document.createElementNS(svg.namespaceURI, tag);
-        for (const [key, value] of Object.entries(attrs))
+    ): SVGElementTagNameMap[K] {
+        const node = document.createElementNS(
+            'http://www.w3.org/2000/svg',
+            tag,
+        );
+
+        for (const [key, value] of Object.entries(attrs)) {
             node.setAttribute(key, String(value));
-        if (text !== undefined) node.textContent = text;
+        }
+
+        if (text !== undefined) {
+            node.textContent = text;
+        }
+
         parent.append(node);
         return node;
     }
 
     // Shared probability grid.
     const count_divs = 2;
+
     for (let i = 0; i <= count_divs; i++) {
         const y = top + h * (1 - i / count_divs);
 
@@ -76,7 +108,7 @@ function drawChart(
 
     // Main plot.
     const mainPlot = add('g', { class: 'main-plot' });
-    const bars: SVGElement[] = [];
+    const bars: SVGGElement[] = [];
 
     const tickEvery = Math.max(1, Math.ceil(pmf.length / 12));
 
@@ -94,7 +126,7 @@ function drawChart(
             tabindex: 0,
             'aria-label': `Outcome ${outcome}`,
             'aria-pressed': 'false',
-        }, undefined, mainPlot) as SVGElement;
+        }, undefined, mainPlot);
 
         bars.push(group);
 
@@ -135,8 +167,7 @@ function drawChart(
             class: 'outcome-outline',
         }, undefined, group);
 
-        // Invisible hitbox covers the entire outcome column,
-        // including the horizontal spacing between bars.
+        // Invisible hitbox covering the entire outcome column.
         add('rect', {
             x,
             y: top,
@@ -154,6 +185,7 @@ function drawChart(
 
         group.addEventListener('pointerenter', (event) => {
             if (event.pointerType === 'touch') return;
+
             hoveredIndex = i;
             updateFocus();
         });
@@ -182,7 +214,7 @@ function drawChart(
         if (i % tickEvery === 0) {
             add('text', {
                 x: x + step / 2,
-                y: top + h + 19,
+                y: bottom + 19,
                 'text-anchor': 'middle',
             }, String(outcome));
         }
@@ -193,9 +225,10 @@ function drawChart(
         updateFocus();
     });
 
+    // Axis labels.
     add('text', {
         x: left + w / 2,
-        y: height - 12,
+        y: bottom + 44,
         'text-anchor': 'middle',
     }, 'dice outcome');
 
@@ -209,7 +242,7 @@ function drawChart(
         x1: summaryLeft - summaryGap / 2,
         x2: summaryLeft - summaryGap / 2,
         y1: top,
-        y2: top + h,
+        y2: bottom,
         class: 'summary-divider',
     });
 
@@ -217,12 +250,14 @@ function drawChart(
 
     function togglePin(i: number) {
         pinnedIndex = pinnedIndex === i ? null : i;
+
         bars.forEach((bar, j) => {
             bar.setAttribute(
                 'aria-pressed',
                 String(j === pinnedIndex),
             );
         });
+
         updateFocus();
     }
 
@@ -231,8 +266,9 @@ function drawChart(
 
         if (next === focusedIndex) return;
 
-        if (focusedIndex !== null)
+        if (focusedIndex !== null) {
             bars[focusedIndex].classList.remove('is-focused');
+        }
 
         focusedIndex = next;
 
@@ -241,8 +277,9 @@ function drawChart(
             focusedIndex !== null,
         );
 
-        if (focusedIndex !== null)
+        if (focusedIndex !== null) {
             bars[focusedIndex].classList.add('is-focused');
+        }
 
         drawSummary(focusedIndex);
     }
@@ -267,19 +304,12 @@ function drawChart(
         const xCenter = xLeft + barWidth + gap;
         const xRight = xCenter + barWidth + gap;
 
-        const bottom = top + h;
-
-        const calloutHeight = 40;
-        const calloutGap = 8;
         const minSegmentHeight = 44;
 
-        const upperCalloutY = top - calloutGap - calloutHeight;
-        const lowerCalloutY = bottom + calloutGap;
-        const pmfCalloutY = lowerCalloutY + calloutHeight + calloutGap;
-
+        // Summary heading, in its own reserved row.
         add('text', {
             x: summaryLeft + summaryWidth / 2,
-            y: 17,
+            y: headingHeight / 2 + 5,
             'text-anchor': 'middle',
             class: 'summary-heading',
         }, `Outcome: ${outcome}`, summary);
@@ -334,7 +364,7 @@ function drawChart(
             const above = y < top;
             const endpointY = above ? y + calloutHeight : y;
 
-            // Connect the callout to its actual probability segment.
+            // Leader connecting the callout to its segment.
             add('line', {
                 x1: cx,
                 x2: cx,
@@ -343,6 +373,7 @@ function drawChart(
                 class: 'summary-callout-leader',
             }, undefined, summary);
 
+            // Color-matched callout background.
             add('rect', {
                 x,
                 y,
@@ -369,6 +400,7 @@ function drawChart(
             tail: 'upper' | 'lower',
         ) {
             if (h * prob >= minSegmentHeight) {
+                // Large segments contain their own labels.
                 label(
                     x + barWidth / 2,
                     top + h * (probAbove + prob / 2),
@@ -376,6 +408,7 @@ function drawChart(
                     comparison,
                 );
             } else {
+                // Small segments use external callouts.
                 callout(
                     x,
                     tail === 'upper'
@@ -400,8 +433,46 @@ function drawChart(
         // Right: inclusive lower tail only.
         segment(xRight, le, gt, 'bar-cdf');
 
-        // Draw the PMF callout first, so its leader line
-        // cannot obscure the other callouts or their labels.
+        // Upper-tail annotations.
+        annotation(
+            xLeft,
+            ge,
+            0,
+            `≥ ${outcome}`,
+            'bar-ccdf',
+            'upper',
+        );
+
+        annotation(
+            xCenter,
+            gt,
+            0,
+            `> ${outcome}`,
+            'bar-ccdf',
+            'upper',
+        );
+
+        // Lower-tail annotations.
+        annotation(
+            xCenter,
+            lt,
+            gt + eq,
+            `< ${outcome}`,
+            'bar-cdf',
+            'lower',
+        );
+
+        annotation(
+            xRight,
+            le,
+            gt,
+            `≤ ${outcome}`,
+            'bar-cdf',
+            'lower',
+        );
+
+        // PMF callout occupies the first row below the plot.
+        // Draw it last so the CDF leader cannot obscure it.
         callout(
             xCenter,
             pmfCalloutY,
@@ -410,26 +481,6 @@ function drawChart(
             `= ${outcome}`,
             'bar-pmf',
         );
-
-        annotation(
-            xLeft, ge, 0,
-            `≥ ${outcome}`, 'bar-ccdf', 'upper',
-        );
-
-        annotation(
-            xCenter, gt, 0,
-            `> ${outcome}`, 'bar-ccdf', 'upper',
-        );
-
-        annotation(
-            xCenter, lt, gt + eq,
-            `< ${outcome}`, 'bar-cdf', 'lower',
-        );
-
-        annotation(
-            xRight, le, gt,
-            `≤ ${outcome}`, 'bar-cdf', 'lower',
-        );
     }
 
     chart.replaceChildren(svg);
@@ -437,19 +488,41 @@ function drawChart(
 
 async function init() {
     const distr = await loadDistributionModule();
+
     function update() {
-        const s = faces[sides.valueAsNumber], k = keep.valueAsNumber, d = drop.valueAsNumber, b = modifier.valueAsNumber;
+        const s = faces[sides.valueAsNumber];
+        const k = keep.valueAsNumber;
+        const d = drop.valueAsNumber;
+        const b = modifier.valueAsNumber;
+
         el('sides-value').textContent = 'd' + String(s);
+
         try {
             if (![s, k, d, b].every(Number.isSafeInteger) || k < 0) {
                 throw new Error('Enter valid integer parameters.');
             }
+
             let label = `${k + Math.abs(d)}d${s}`;
-            if (d !== 0) label += ` keep ${d < 0 ? 'highest' : 'lowest'} ${k}`;
-            if (b !== 0) label = `${d !== 0 ? `(${label})` : label} ${b < 0 ? '-' : '+'} ${Math.abs(b)}`;
+
+            if (d !== 0) {
+                label += ` keep ${d < 0 ? 'highest' : 'lowest'} ${k}`;
+            }
+
+            if (b !== 0) {
+                label = `${d !== 0 ? `(${label})` : label} ${b < 0 ? '-' : '+'} ${Math.abs(b)}`;
+            }
+
             el('dice-label').textContent = `-> ${label}`;
-            const { offset, pmf, cdf, ccdf } = distr.calcProbs(s, k, Math.abs(d), d > 0);
+
+            const { offset, pmf, cdf, ccdf } = distr.calcProbs(
+                s,
+                k,
+                Math.abs(d),
+                d > 0,
+            );
+
             drawChart(offset + b, pmf, cdf, ccdf);
+
             status.textContent = '';
         } catch (error) {
             chart.replaceChildren();
@@ -457,6 +530,7 @@ async function init() {
             status.textContent = String(error);
         }
     }
+
     function preset(s: number, k: number, d: number) {
         keep.value = String(k);
         sides.value = String(faces.indexOf(s));
@@ -464,12 +538,18 @@ async function init() {
         modifier.value = '0';
         update();
     }
+
     el('flat').onclick = () => preset(20, 1, 0);
-    el('advantage').onclick = () => preset(20, 1, - 1);
+    el('advantage').onclick = () => preset(20, 1, -1);
     el('disadvantage').onclick = () => preset(20, 1, 1);
     el('stat').onclick = () => preset(6, 3, -1);
+
     controls.addEventListener('input', update);
     controls.disabled = false;
+
     update();
 }
-init().catch(error => { status.textContent = String(error); });
+
+init().catch(error => {
+    status.textContent = String(error);
+}); 

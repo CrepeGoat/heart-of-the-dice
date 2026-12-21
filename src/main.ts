@@ -113,7 +113,7 @@ async function init() {
     const distr = await loadDistributionModule();
     function update() {
         const s = faces[sides.valueAsNumber], k = keep.valueAsNumber, d = drop.valueAsNumber, b = modifier.valueAsNumber;
-        el('sides-value').textContent = String(s);
+        el('sides-value').textContent = 'd' + String(s);
         try {
             if (![s, k, d, b].every(Number.isSafeInteger) || k < 0) {
                 throw new Error('Enter valid integer parameters.');

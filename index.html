@@ -8,16 +8,15 @@
 <body>
   <main>
     <h1>D&D Dice Calculator</h1>
-    <h3>common configurations</h3>
+    <h3>common dice configurations</h3>
     <div class="presets">
       <button id="flat">flat d20</button>
       <button id="advantage">d20 w/ advantage</button>
       <button id="disadvantage">d20 w/ disadvantage</button>
       <button id="stat">new character stat</button>
     </div>
-    <h3>full configuration</h3>
+    <h3>full dice configuration</h3>
     <fieldset id="controls" disabled>
-      <label># of dice<input id="keep" type="number" min="0" step="1" value="1" /></label>
       <label># of sides <output id="sides-value">6</output><input id="sides" type="range" min="0" max="7" step="1" value="6" /><span class="ticks">
           <span>2</span>
           <span>4</span>
@@ -28,7 +27,8 @@
           <span>20</span>
           <span>100</span>
       </span></label>
-      <label>drop die<input id="drop" type="number" step="1" value="0" /></label>
+      <label># kept<input id="keep" type="number" min="0" step="1" value="1" /></label>
+      <label># dropped<input id="drop" type="number" step="1" value="0" /></label>
       <label>then add<input id="modifier" type="number" step="1" value="0" /></label>
     </fieldset>
     <h2 id="dice-label"></h2>

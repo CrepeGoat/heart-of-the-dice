@@ -19,14 +19,26 @@ function drawChart(
     cdf: Float64Array,
     ccdf: Float64Array,
 ) {
-    const width = 900, height = 360, left = 72, top = 20;
-    const w = width - left - 20, h = height - top - 65;
+    const width = 900, height = 360, left = 72, top = 28;
+    const right = 20;
+    const h = height - top - 65;
+
+    // Horizontal layout.
+    const summaryWidth = 240;
+    const summaryGap = 24;
+    const w = width - left - right - summaryWidth - summaryGap;
+    const summaryLeft = left + w + summaryGap;
     const step = w / pmf.length;
 
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const svg = document.createElementNS(
+        'http://www.w3.org/2000/svg', 'svg'
+    );
     svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-    svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', 'Dice outcome stacked probability bar chart');
+    svg.setAttribute('role', 'group');
+    svg.setAttribute(
+        'aria-label',
+        'Interactive dice outcome stacked probability bar chart',
+    );
 
     function add(
         tag: string,
@@ -42,31 +54,66 @@ function drawChart(
         return node;
     }
 
-    const count_divs = 2
+    // Shared probability grid.
+    const count_divs = 2;
     for (let i = 0; i <= count_divs; i++) {
         const y = top + h * (1 - i / count_divs);
+
         add('line', {
-            x1: left, x2: left + w,
-            y1: y, y2: y,
+            x1: left,
+            x2: width - right,
+            y1: y,
+            y2: y,
             class: 'grid',
         });
+
         add('text', {
-            x: left - 8, y: y + 4,
+            x: left - 8,
+            y: y + 4,
             'text-anchor': 'end',
         }, `${i * (100 / count_divs)}`);
     }
 
+    // Main plot.
+    const mainPlot = add('g', { class: 'main-plot' });
+    const bars: SVGElement[] = [];
+
     const tickEvery = Math.max(1, Math.ceil(pmf.length / 12));
+
+    let hoveredIndex: number | null = null;
+    let pinnedIndex: number | null = null;
+    let focusedIndex: number | null = null;
 
     pmf.forEach((p, i) => {
         const x = left + i * step;
         const outcome = offset + i;
-        const group = add('g', {});
+
+        const group = add('g', {
+            class: 'outcome-bar',
+            role: 'button',
+            tabindex: 0,
+            'aria-label': `Outcome ${outcome}`,
+            'aria-pressed': 'false',
+        }, undefined, mainPlot) as SVGElement;
+
+        bars.push(group);
 
         const segments = [
-            { className: "bar-cdf", prob: cdf[i], prob_cum_inv: ccdf[i] + p },
-            { className: "bar-pmf", prob: p, prob_cum_inv: ccdf[i] },
-            { className: "bar-ccdf", prob: ccdf[i], prob_cum_inv: 0 },
+            {
+                className: 'bar-cdf',
+                prob: cdf[i],
+                prob_cum_inv: ccdf[i] + p,
+            },
+            {
+                className: 'bar-pmf',
+                prob: p,
+                prob_cum_inv: ccdf[i],
+            },
+            {
+                className: 'bar-ccdf',
+                prob: ccdf[i],
+                prob_cum_inv: 0,
+            },
         ];
 
         for (const { prob, prob_cum_inv, className } of segments) {
@@ -79,12 +126,58 @@ function drawChart(
             }, undefined, group);
         }
 
+        // Outline shown only for the focused outcome.
+        add('rect', {
+            x: x + step * .1,
+            y: top,
+            width: step * .8,
+            height: h,
+            class: 'outcome-outline',
+        }, undefined, group);
+
+        // Invisible hitbox covers the entire outcome column,
+        // including the horizontal spacing between bars.
+        add('rect', {
+            x,
+            y: top,
+            width: step,
+            height: h,
+            class: 'outcome-hitbox',
+        }, undefined, group);
+
         add('title', {}, [
             `Outcome: ${outcome}`,
             `Pr(roll > ${outcome}): ${(ccdf[i] * 100).toFixed(1)}%`,
             `Pr(roll = ${outcome}): ${(p * 100).toFixed(1)}%`,
             `Pr(roll < ${outcome}): ${(cdf[i] * 100).toFixed(1)}%`,
         ].join('\n'), group);
+
+        group.addEventListener('pointerenter', (event) => {
+            if (event.pointerType === 'touch') return;
+            hoveredIndex = i;
+            updateFocus();
+        });
+
+        group.addEventListener('click', () => {
+            togglePin(i);
+        });
+
+        group.addEventListener('focus', () => {
+            hoveredIndex = i;
+            updateFocus();
+        });
+
+        group.addEventListener('blur', () => {
+            hoveredIndex = null;
+            updateFocus();
+        });
+
+        group.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                togglePin(i);
+            }
+        });
 
         if (i % tickEvery === 0) {
             add('text', {
@@ -93,6 +186,11 @@ function drawChart(
                 'text-anchor': 'middle',
             }, String(outcome));
         }
+    });
+
+    mainPlot.addEventListener('pointerleave', () => {
+        hoveredIndex = null;
+        updateFocus();
     });
 
     add('text', {
@@ -105,6 +203,196 @@ function drawChart(
         transform: `translate(15 ${top + h / 2}) rotate(-90)`,
         'text-anchor': 'middle',
     }, '% chance');
+
+    // Separator between the main plot and summary.
+    add('line', {
+        x1: summaryLeft - summaryGap / 2,
+        x2: summaryLeft - summaryGap / 2,
+        y1: top,
+        y2: top + h,
+        class: 'summary-divider',
+    });
+
+    const summary = add('g', { class: 'focus-summary' });
+
+    function togglePin(i: number) {
+        pinnedIndex = pinnedIndex === i ? null : i;
+        bars.forEach((bar, j) => {
+            bar.setAttribute(
+                'aria-pressed',
+                String(j === pinnedIndex),
+            );
+        });
+        updateFocus();
+    }
+
+    function updateFocus() {
+        const next = hoveredIndex ?? pinnedIndex;
+
+        if (next === focusedIndex) return;
+
+        if (focusedIndex !== null)
+            bars[focusedIndex].classList.remove('is-focused');
+
+        focusedIndex = next;
+
+        mainPlot.classList.toggle(
+            'has-focus',
+            focusedIndex !== null,
+        );
+
+        if (focusedIndex !== null)
+            bars[focusedIndex].classList.add('is-focused');
+
+        drawSummary(focusedIndex);
+    }
+
+    function drawSummary(i: number | null) {
+        summary.replaceChildren();
+
+        if (i === null) return;
+
+        const outcome = offset + i;
+
+        const lt = cdf[i];
+        const eq = pmf[i];
+        const gt = ccdf[i];
+        const le = lt + eq;
+        const ge = gt + eq;
+
+        const gap = 10;
+        const barWidth = (summaryWidth - 2 * gap) / 3;
+
+        const xLeft = summaryLeft;
+        const xCenter = xLeft + barWidth + gap;
+        const xRight = xCenter + barWidth + gap;
+
+        add('text', {
+            x: summaryLeft + summaryWidth / 2,
+            y: top - 10,
+            'text-anchor': 'middle',
+            class: 'summary-heading',
+        }, `Outcome: ${outcome}`, summary);
+
+        function segment(
+            x: number,
+            prob: number,
+            probAbove: number,
+            className: string,
+        ) {
+            add('rect', {
+                x,
+                y: top + h * probAbove,
+                width: barWidth,
+                height: h * prob,
+                class: className,
+            }, undefined, summary);
+        }
+
+        function annotation(
+            x: number,
+            prob: number,
+            probAbove: number,
+            label: string,
+        ) {
+            const cx = x + barWidth / 2;
+            const cy = top + h * (probAbove + prob / 2);
+            const percentage = `${(prob * 100).toFixed(1)}%`;
+
+            // Place the text inside sufficiently large segments.
+            if (h * prob >= 44) {
+                add('text', {
+                    x: cx,
+                    y: cy - 5,
+                    'text-anchor': 'middle',
+                    class: 'summary-label summary-label-inside',
+                }, label, summary);
+
+                add('text', {
+                    x: cx,
+                    y: cy + 15,
+                    'text-anchor': 'middle',
+                    class: 'summary-percent summary-label-inside',
+                }, percentage, summary);
+            } else {
+                // Small and zero-probability segments need
+                // labels outside their colored area.
+                const above = probAbove + prob / 2 < .5;
+                const y = above
+                    ? top + h * (probAbove + prob) + 18
+                    : top + h * probAbove - 24;
+
+                add('text', {
+                    x: cx,
+                    y,
+                    'text-anchor': 'middle',
+                    class: 'summary-label summary-label-outside',
+                }, label, summary);
+
+                add('text', {
+                    x: cx,
+                    y: y + 20,
+                    'text-anchor': 'middle',
+                    class: 'summary-percent summary-label-outside',
+                }, percentage, summary);
+            }
+        }
+
+        // Left: inclusive upper tail only.
+        segment(xLeft, ge, 0, 'bar-ccdf');
+
+        // Center: complete focused outcome.
+        segment(xCenter, gt, 0, 'bar-ccdf');
+        segment(xCenter, eq, gt, 'bar-pmf');
+        segment(xCenter, lt, gt + eq, 'bar-cdf');
+
+        // Right: inclusive lower tail only.
+        segment(xRight, le, gt, 'bar-cdf');
+
+        // Draw annotations after the colored segments.
+        annotation(xLeft, ge, 0, `≥ ${outcome}`);
+        annotation(xCenter, gt, 0, `> ${outcome}`);
+        annotation(xCenter, lt, gt + eq, `< ${outcome}`);
+        annotation(xRight, le, gt, `≤ ${outcome}`);
+
+        // Exact-outcome probability.
+        // Give this a dedicated callout below the center bar,
+        // since the PMF segment will often be very small.
+        const cx = xCenter + barWidth / 2;
+        const calloutY = top + h + 13;
+        const calloutHeight = 42;
+
+        add('line', {
+            x1: cx,
+            x2: cx,
+            y1: top + h * (gt + eq / 2),
+            y2: calloutY,
+            class: 'summary-pmf-leader',
+        }, undefined, summary);
+
+        add('rect', {
+            x: xCenter,
+            y: calloutY,
+            width: barWidth,
+            height: calloutHeight,
+            rx: 4,
+            class: 'bar-pmf',
+        }, undefined, summary);
+
+        add('text', {
+            x: cx,
+            y: calloutY + 15,
+            'text-anchor': 'middle',
+            class: 'summary-label summary-pmf-label',
+        }, `= ${outcome}`, summary);
+
+        add('text', {
+            x: cx,
+            y: calloutY + 34,
+            'text-anchor': 'middle',
+            class: 'summary-percent summary-pmf-label',
+        }, `${(eq * 100).toFixed(1)}%`, summary);
+    }
 
     chart.replaceChildren(svg);
 }

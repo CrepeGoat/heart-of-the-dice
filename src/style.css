@@ -3,26 +3,40 @@
   color: #252525;
   background: #fff;
   --thumb-width: 16px;
+
+  --color-cdf: #AEEFFC;
+  --color-pmf: #B2FCAE;
+  --color-ccdf: #FBFCAE;
+  --color-grid: #ddd;
+  --color-chart-text: #333;
+  --color-focus-outline: #111;
+  --unfocused-opacity: 0.65;
 }
+
 body {
   margin: 0;
 }
+
 main {
   max-width: 1100px;
   margin: auto;
   padding: 24px;
 }
+
 h1 {
   font-size: 2rem;
 }
+
 h3 {
   margin-top: 28px;
 }
+
 .presets {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
 }
+
 button {
   padding: 10px 14px;
   border: 1px solid #557d9e;
@@ -32,9 +46,11 @@ button {
   cursor: pointer;
   font: inherit;
 }
+
 button:hover {
   background: #edf5fa;
 }
+
 fieldset {
   border: 0;
   padding: 0;
@@ -43,11 +59,13 @@ fieldset {
   grid-template-columns: minmax(180px, 300px) 100px 100px 100px;
   gap: 18px;
 }
+
 label {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
+
 input[type=range] {
   appearance: none;
   width: 100%;
@@ -56,6 +74,7 @@ input[type=range] {
   background: #ddd;
   border-radius: 3px;
 }
+
 input[type=range]::-webkit-slider-thumb {
   appearance: none;
   width: var(--thumb-width);
@@ -64,6 +83,7 @@ input[type=range]::-webkit-slider-thumb {
   background: #557d9e;
   cursor: pointer;
 }
+
 input[type=range]::-moz-range-thumb {
   width: var(--thumb-width);
   height: var(--thumb-width);
@@ -72,58 +92,166 @@ input[type=range]::-moz-range-thumb {
   background: #557d9e;
   cursor: pointer;
 }
+
 .ticks {
   display: flex;
   justify-content: space-between;
   margin-inline: calc(var(--thumb-width) / 2);
   font-size: 12px;
 }
+
 .ticks > span {
   width: 0;
   display: flex;
   justify-content: center;
 }
+
 output {
   font-weight: bold;
 }
+
+
+/* Chart */
+
 #chart svg {
   width: 100%;
   display: block;
   font-size: 12px;
-  fill: #333;
+  fill: var(--color-chart-text);
 }
-.grid {
-  stroke: #ddd;
+
+#chart .grid {
+  stroke: var(--color-grid);
 }
-.bar {
-  fill: #527fa5;
+
+#chart .bar-cdf {
+  fill: var(--color-cdf);
 }
-.bar:hover {
-  fill: #284e70;
+
+#chart .bar-pmf {
+  fill: var(--color-pmf);
 }
+
+#chart .bar-ccdf {
+  fill: var(--color-ccdf);
+}
+
+
+/* Interactive outcome bars */
+
+#chart .outcome-bar {
+  cursor: pointer;
+  transition: opacity 100ms ease;
+}
+
+#chart .main-plot.has-focus .outcome-bar:not(.is-focused) {
+  opacity: var(--unfocused-opacity);
+}
+
+#chart .outcome-outline {
+  fill: none;
+  stroke: var(--color-focus-outline);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#chart .outcome-bar.is-focused .outcome-outline {
+  opacity: 1;
+}
+
+#chart .outcome-hitbox {
+  fill: transparent;
+  pointer-events: all;
+}
+
+#chart .outcome-bar:focus-visible .outcome-outline {
+  opacity: 1;
+  stroke-dasharray: 3 2;
+}
+
+
+/* Focus summary */
+
+#chart .summary-divider {
+  stroke: var(--color-grid);
+  stroke-width: 1;
+}
+
+#chart .focus-summary {
+  pointer-events: none;
+}
+
+#chart .summary-heading {
+  fill: var(--color-chart-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+#chart .summary-label {
+  fill: var(--color-chart-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+#chart .summary-percent {
+  fill: var(--color-chart-text);
+  font-size: 19px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+#chart .summary-label-inside {
+  fill: var(--color-chart-text);
+}
+
+#chart .summary-label-outside {
+  fill: var(--color-chart-text);
+  stroke: white;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+}
+
+#chart .summary-pmf-label {
+  fill: var(--color-chart-text);
+}
+
+#chart .summary-pmf-leader {
+  stroke: var(--color-chart-text);
+  stroke-opacity: 0.5;
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+
+/* Miscellaneous */
+
 #status:empty {
   display: none;
 }
+
 #status {
   color: #a33;
 }
+
 #coffee {
   margin-top: 20px;
 }
+
 @media (max-width: 650px) {
   fieldset {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
   main {
     padding: 16px;
   }
 }
-.bar-cdf {
-    fill: #AEEFFC;
-}
-.bar-pmf {
-    fill: #B2FCAE;
-}
-.bar-ccdf {
-    fill: #FBFCAE;
+
+@media (prefers-reduced-motion: reduce) {
+  #chart .outcome-bar {
+    transition: none;
+  }
 }

@@ -45,7 +45,7 @@ function drawChart(
     const right = 20;
 
     const summaryWidth = 240;
-    const summaryGap = 24;
+    const summaryGap = 40;
     const w = width - left - right - summaryWidth - summaryGap;
     const summaryLeft = left + w + summaryGap;
     const step = w / pmf.length;
@@ -91,8 +91,18 @@ function drawChart(
     for (let i = 0; i <= count_divs; i++) {
         const y = top + h * (1 - i / count_divs);
 
+        // Main plot gridline.
         add('line', {
             x1: left,
+            x2: left + w,
+            y1: y,
+            y2: y,
+            class: 'grid',
+        });
+
+        // Summary plot gridline.
+        add('line', {
+            x1: summaryLeft,
             x2: width - right,
             y1: y,
             y2: y,
@@ -236,15 +246,6 @@ function drawChart(
         transform: `translate(15 ${top + h / 2}) rotate(-90)`,
         'text-anchor': 'middle',
     }, '% chance');
-
-    // Separator between the main plot and summary.
-    add('line', {
-        x1: summaryLeft - summaryGap / 2,
-        x2: summaryLeft - summaryGap / 2,
-        y1: top,
-        y2: bottom,
-        class: 'summary-divider',
-    });
 
     const summary = add('g', { class: 'focus-summary' });
 

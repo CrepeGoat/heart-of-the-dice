@@ -186,13 +186,6 @@ function drawChart(
             class: 'outcome-hitbox',
         }, undefined, group);
 
-        add('title', {}, [
-            `Outcome: ${outcome}`,
-            `Pr(roll > ${outcome}): ${(ccdf[i] * 100).toFixed(1)}%`,
-            `Pr(roll = ${outcome}): ${(p * 100).toFixed(1)}%`,
-            `Pr(roll < ${outcome}): ${(cdf[i] * 100).toFixed(1)}%`,
-        ].join('\n'), group);
-
         group.addEventListener('pointerenter', (event) => {
             if (event.pointerType === 'touch') return;
 

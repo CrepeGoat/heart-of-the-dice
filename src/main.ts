@@ -34,8 +34,7 @@ function drawChart(
     const top = upperCalloutY + calloutHeight + calloutGap;
     const bottom = top + h;
 
-    const pmfCalloutY = bottom + calloutGap;
-    const lowerCalloutY = pmfCalloutY + calloutHeight + calloutGap;
+    const lowerCalloutY = bottom + calloutGap;
 
     const height = lowerCalloutY + calloutHeight + padding;
 
@@ -351,17 +350,25 @@ function drawChart(
             probAbove: number,
             comparison: string,
             className: string,
+            anchorX: number = x + barWidth / 2,
         ) {
             const cx = x + barWidth / 2;
             const anchorY = top + h * (probAbove + prob / 2);
 
-            const above = y < top;
-            const endpointY = above ? y + calloutHeight : y;
+            const horizontal = anchorX !== cx;
+
+            const endpointX = horizontal
+                ? (anchorX > cx ? x + barWidth : x)
+                : cx;
+
+            const endpointY = horizontal
+                ? y + calloutHeight / 2
+                : (y < top ? y + calloutHeight : y);
 
             // Leader connecting the callout to its segment.
             add('line', {
-                x1: cx,
-                x2: cx,
+                x1: anchorX,
+                x2: endpointX,
                 y1: anchorY,
                 y2: endpointY,
                 class: 'summary-callout-leader',
@@ -465,16 +472,42 @@ function drawChart(
             'lower',
         );
 
-        // PMF callout occupies the first row below the plot.
-        // Draw it last so the CDF leader cannot obscure it.
-        callout(
-            xCenter,
-            pmfCalloutY,
-            eq,
-            gt,
-            `= ${outcome}`,
-            'bar-pmf',
-        );
+        if (h * eq >= minSegmentHeight) {
+            // Large PMF: annotate directly inside the segment.
+            label(
+                xCenter + barWidth / 2,
+                top + h * (gt + eq / 2),
+                eq,
+                `= ${outcome}`,
+            );
+        } else {
+            // Small PMF: use the larger outer whitespace region.
+            const useLeft = lt >= gt;
+
+            const whitespaceHeight = h * (useLeft ? lt : gt);
+            const whitespaceTop = useLeft
+                ? top + h * ge
+                : top;
+
+            const calloutX = useLeft ? xLeft : xRight;
+            const calloutY = whitespaceTop
+                + (whitespaceHeight - calloutHeight) / 2;
+
+            // Anchor at the corresponding edge of the PMF segment.
+            const anchorX = useLeft
+                ? xCenter
+                : xCenter + barWidth;
+
+            callout(
+                calloutX,
+                calloutY,
+                eq,
+                gt,
+                `= ${outcome}`,
+                'bar-pmf',
+                anchorX,
+            );
+        }
     }
 
     chart.replaceChildren(svg);

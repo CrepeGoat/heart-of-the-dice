@@ -513,19 +513,395 @@ function drawChart(
     chart.replaceChildren(svg);
 }
 
+interface StepperOptions {
+    min?: number;
+    max?: number;
+    values?: readonly number[];
+    format?: (value: number) => string;
+}
+
+function setupStepper(
+    input: HTMLInputElement,
+    update: () => void,
+    options: StepperOptions = {},
+) {
+    const root = input.closest<HTMLElement>('.stepper')!;
+    const display = root.querySelector<HTMLButtonElement>('.scrubber')!;
+
+    const format = options.format ?? String;
+
+    const min = options.min ?? -0x7fffffff;
+    const max = options.max ?? 0x7fffffff;
+
+    let value = input.valueAsNumber;
+    let editing = false;
+
+    function normalize(n: number): number {
+        if (!Number.isFinite(n)) return value;
+
+        n = Math.max(min, Math.min(max, Math.round(n)));
+
+        const values = options.values;
+
+        if (values?.length) {
+            return values.reduce((best, candidate) =>
+                Math.abs(candidate - n) < Math.abs(best - n)
+                    ? candidate
+                    : best
+            );
+        }
+
+        return n;
+    }
+
+    function sync() {
+        input.value = String(value);
+        display.textContent = format(value);
+        display.setAttribute(
+            'aria-valuetext',
+            format(value),
+        );
+        display.setAttribute(
+            'aria-valuenow',
+            String(value),
+        );
+    }
+
+    display.setAttribute('role', 'spinbutton');
+    display.setAttribute(
+        'aria-valuemin',
+        String(options.values?.[0] ?? min),
+    );
+    display.setAttribute(
+        'aria-valuemax',
+        String(
+            options.values?.[options.values.length - 1] ?? max,
+        ),
+    );
+
+    function set(n: number, notify = true) {
+        const next = normalize(n);
+        const changed = next !== value;
+
+        value = next;
+        sync();
+
+        if (changed && notify) {
+            update();
+        }
+    }
+
+    function offsetValue(base: number, delta: number): number {
+        const values = options.values;
+
+        if (values?.length) {
+            const index = values.indexOf(base);
+
+            return values[
+                Math.max(
+                    0,
+                    Math.min(values.length - 1, index + delta),
+                )
+            ];
+        }
+
+        return base + delta;
+    }
+
+    function step(delta: number) {
+        set(offsetValue(value, delta));
+    }
+
+    // --------------------------------------------
+    // Direct numeric entry
+    // --------------------------------------------
+
+    function beginEditing() {
+        if (editing) return;
+
+        editing = true;
+
+        input.value = String(value);
+        display.hidden = true;
+        input.hidden = false;
+
+        input.focus();
+        input.select();
+    }
+
+    function finishEditing(commit: boolean, restoreFocus = false) {
+        if (!editing) return;
+
+        editing = false;
+
+        const next = input.valueAsNumber;
+
+        input.hidden = true;
+        display.hidden = false;
+
+        if (commit && Number.isSafeInteger(next)) {
+            set(next);
+        } else {
+            sync();
+        }
+
+        if (restoreFocus) {
+            display.focus({ preventScroll: true });
+        }
+    }
+
+    input.addEventListener('blur', () => {
+        finishEditing(true);
+    });
+
+    input.addEventListener('keydown', event => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            finishEditing(true, true);
+        }
+
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            finishEditing(false, true);
+        }
+    });
+
+    // --------------------------------------------
+    // Increment/decrement and press-and-hold
+    // --------------------------------------------
+
+    for (const button of root.querySelectorAll<HTMLButtonElement>(
+        '[data-step]',
+    )) {
+        const delta = Number(button.dataset.step);
+
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        let started = 0;
+
+        function stop() {
+            if (timer !== undefined) {
+                clearTimeout(timer);
+                timer = undefined;
+            }
+        }
+
+        function repeat() {
+            const elapsed = performance.now() - started;
+
+            step(delta);
+
+            // Gradually accelerate from 120 ms to 35 ms.
+            const delay = Math.max(
+                35,
+                120 - elapsed * 0.035,
+            );
+
+            timer = setTimeout(repeat, delay);
+        }
+
+        button.addEventListener('pointerdown', event => {
+            if (!event.isPrimary || event.button !== 0) return;
+
+            stop();
+
+            button.setPointerCapture(event.pointerId);
+
+            started = performance.now();
+
+            step(delta);
+
+            // Pause briefly before automatic repetition.
+            timer = setTimeout(repeat, 350);
+        });
+
+        button.addEventListener('pointerup', stop);
+        button.addEventListener('pointercancel', stop);
+        button.addEventListener('lostpointercapture', stop);
+
+        // Keyboard and assistive-technology activation.
+        // Pointer activation is handled above.
+        button.addEventListener('click', event => {
+            if (event.detail === 0) {
+                step(delta);
+            }
+        });
+
+        window.addEventListener('blur', stop);
+    }
+
+    // --------------------------------------------
+    // Horizontal scrubbing
+    // --------------------------------------------
+
+    const dragThreshold = 6;
+    const pixelsPerStep = 12;
+
+    let dragPointer: number | null = null;
+    let dragStartX = 0;
+    let dragStartValue = value;
+    let dragged = false;
+
+    display.addEventListener('pointerdown', event => {
+        if (!event.isPrimary || event.button !== 0) return;
+
+        dragPointer = event.pointerId;
+        dragStartX = event.clientX;
+        dragStartValue = value;
+        dragged = false;
+
+        display.setPointerCapture(event.pointerId);
+    });
+
+    display.addEventListener('pointermove', event => {
+        if (event.pointerId !== dragPointer) return;
+
+        const dx = event.clientX - dragStartX;
+
+        if (!dragged && Math.abs(dx) >= dragThreshold) {
+            dragged = true;
+            display.classList.add('is-scrubbing');
+        }
+
+        if (!dragged) return;
+
+        const delta = Math.trunc(dx / pixelsPerStep);
+
+        set(offsetValue(dragStartValue, delta));
+    });
+
+    function finishDrag(event: PointerEvent) {
+        if (event.pointerId !== dragPointer) return;
+
+        dragPointer = null;
+        display.classList.remove('is-scrubbing');
+    }
+
+    display.addEventListener('pointerup', finishDrag);
+    display.addEventListener('pointercancel', event => {
+        dragged = true;
+        finishDrag(event);
+    });
+    display.addEventListener('lostpointercapture', finishDrag);
+
+    display.addEventListener('click', event => {
+        // A drag must not open the numeric editor.
+        if (dragged && event.detail !== 0) {
+            dragged = false;
+            return;
+        }
+
+        dragged = false;
+        beginEditing();
+    });
+
+    // --------------------------------------------
+    // Mouse-wheel adjustment
+    // --------------------------------------------
+
+    let wheelAccumulator = 0;
+    let lastWheelTime = 0;
+
+    display.addEventListener('wheel', event => {
+        // Preserve browser zoom and horizontal scrolling.
+        if (event.ctrlKey || event.metaKey) return;
+        if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+        if (event.deltaY === 0) return;
+
+        event.preventDefault();
+
+        const now = performance.now();
+
+        if (now - lastWheelTime > 200) {
+            wheelAccumulator = 0;
+        }
+
+        lastWheelTime = now;
+
+        // Normalize pixel, line, and page wheel units.
+        const scale =
+            event.deltaMode === 1 ? 16 :
+                event.deltaMode === 2 ? 100 :
+                    1;
+
+        wheelAccumulator += event.deltaY * scale;
+
+        const threshold = 40;
+        const delta = Math.trunc(wheelAccumulator / threshold);
+
+        if (delta !== 0) {
+            step(-delta);
+            wheelAccumulator -= delta * threshold;
+        }
+    }, { passive: false });
+
+    // --------------------------------------------
+    // Keyboard adjustment
+    // --------------------------------------------
+
+    display.addEventListener('keydown', event => {
+        switch (event.key) {
+            case 'ArrowUp':
+            case 'ArrowRight':
+                event.preventDefault();
+                step(1);
+                break;
+
+            case 'ArrowDown':
+            case 'ArrowLeft':
+                event.preventDefault();
+                step(-1);
+                break;
+
+            case 'PageUp':
+                event.preventDefault();
+                step(10);
+                break;
+
+            case 'PageDown':
+                event.preventDefault();
+                step(-10);
+                break;
+
+            case 'Enter':
+            case ' ':
+                event.preventDefault();
+                beginEditing();
+                break;
+        }
+    });
+
+    value = normalize(value);
+    sync();
+
+    return { set, step };
+}
+
 async function init() {
     const distr = await loadDistributionModule();
 
+    let pendingFrame: number | null = null;
+
+    function scheduleUpdate() {
+        if (pendingFrame !== null) return;
+
+        pendingFrame = requestAnimationFrame(() => {
+            pendingFrame = null;
+            update();
+        });
+    }
+
     function update() {
-        const s = faces[sides.valueAsNumber];
+        const s = sides.valueAsNumber;
         const k = keep.valueAsNumber;
         const d = drop.valueAsNumber;
         const b = modifier.valueAsNumber;
 
-        el('sides-value').textContent = 'd' + String(s);
-
         try {
-            if (![s, k, d, b].every(Number.isSafeInteger) || k < 0) {
+            if (
+                ![s, k, d, b].every(Number.isSafeInteger)
+                || k < 0
+                || !faces.includes(s)
+            ) {
                 throw new Error('Enter valid integer parameters.');
             }
 
@@ -558,12 +934,43 @@ async function init() {
         }
     }
 
+    const sidesStepper = setupStepper(
+        sides,
+        scheduleUpdate,
+        {
+            values: faces,
+            format: n => `d${n}`,
+        },
+    );
+
+    const keepStepper = setupStepper(
+        keep,
+        scheduleUpdate,
+        {
+            min: 0,
+        },
+    );
+
+    const dropStepper = setupStepper(
+        drop,
+        scheduleUpdate,
+    );
+
+    const modifierStepper = setupStepper(
+        modifier,
+        scheduleUpdate,
+        {
+            format: n => n > 0 ? `+${n}` : String(n),
+        },
+    );
+
     function preset(s: number, k: number, d: number) {
-        keep.value = String(k);
-        sides.value = String(faces.indexOf(s));
-        drop.value = String(d);
-        modifier.value = '0';
-        update();
+        sidesStepper.set(s, false);
+        keepStepper.set(k, false);
+        dropStepper.set(d, false);
+        modifierStepper.set(0, false);
+
+        scheduleUpdate();
     }
 
     el('flat').onclick = () => preset(20, 1, 0);
@@ -571,7 +978,6 @@ async function init() {
     el('disadvantage').onclick = () => preset(20, 1, 1);
     el('stat').onclick = () => preset(6, 3, -1);
 
-    controls.addEventListener('input', update);
     controls.disabled = false;
 
     update();
@@ -579,4 +985,4 @@ async function init() {
 
 init().catch(error => {
     status.textContent = String(error);
-}); 
+});

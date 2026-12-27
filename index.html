@@ -17,19 +17,53 @@
     </div>
     <h3>full dice configuration</h3>
     <fieldset id="controls" disabled>
-      <label># of sides <output id="sides-value">6</output><input id="sides" type="range" min="0" max="7" step="1" value="6" /><span class="ticks">
-          <span>2</span>
-          <span>4</span>
-          <span>6</span>
-          <span>8</span>
-          <span>10</span>
-          <span>12</span>
-          <span>20</span>
-          <span>100</span>
-      </span></label>
-      <label># kept<input id="keep" type="number" min="0" step="1" value="1" /></label>
-      <label># dropped<input id="drop" type="number" step="1" value="0" /></label>
-      <label>then add<input id="modifier" type="number" step="1" value="0" /></label>
+      <div class="stepper">
+        <label for="sides">Die type</label>
+        <div class="stepper-body">
+          <button type="button" data-step="-1" aria-label="Fewer sides">−</button>
+          <div class="stepper-value">
+            <button type="button" class="scrubber" aria-label="Adjust die type">d20</button>
+            <input id="sides" type="number" min="2" max="100" step="1" value="20" hidden />
+          </div>
+          <button type="button" data-step="1" aria-label="More sides">+</button>
+        </div>
+      </div>
+
+      <div class="stepper">
+        <label for="keep"># kept</label>
+        <div class="stepper-body">
+          <button type="button" data-step="-1" aria-label="Keep fewer dice">−</button>
+          <div class="stepper-value">
+            <button type="button" class="scrubber" aria-label="Adjust dice kept">1</button>
+            <input id="keep" type="number" min="0" step="1" value="1" hidden />
+          </div>
+          <button type="button" data-step="1" aria-label="Keep more dice">+</button>
+        </div>
+      </div>
+
+      <div class="stepper">
+        <label for="drop"># dropped</label>
+        <div class="stepper-body">
+          <button type="button" data-step="-1" aria-label="Decrease dropped dice">−</button>
+          <div class="stepper-value">
+            <button type="button" class="scrubber" aria-label="Adjust dice dropped">0</button>
+            <input id="drop" type="number" step="1" value="0" hidden />
+          </div>
+          <button type="button" data-step="1" aria-label="Increase dropped dice">+</button>
+        </div>
+      </div>
+
+      <div class="stepper">
+        <label for="modifier">Modifier</label>
+        <div class="stepper-body">
+          <button type="button" data-step="-1" aria-label="Decrease modifier">−</button>
+          <div class="stepper-value">
+            <button type="button" class="scrubber" aria-label="Adjust modifier">0</button>
+            <input id="modifier" type="number" step="1" value="0" hidden />
+          </div>
+          <button type="button" data-step="1" aria-label="Increase modifier">+</button>
+        </div>
+      </div>
     </fieldset>
     <h2 id="dice-label"></h2>
     <p id="status" role="status">Loading calculator...</p>

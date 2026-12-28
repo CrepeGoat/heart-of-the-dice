@@ -12,5 +12,8 @@
   "devDependencies": {
     "typescript": "~7.0.2",
     "vite": "^8.4.3"
+  },
+  "dependencies": {
+    "lit": "^3.3.3"
   }
 }

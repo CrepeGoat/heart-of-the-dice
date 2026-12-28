@@ -60,137 +60,16 @@ fieldset {
 }
 
 /* Dice configuration controls */
-
 #controls {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  min-width: 0;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
 
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-  max-width: 800px;
-}
-
-.stepper {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.stepper > label {
-  text-align: center;
-  font-size: 0.875rem;
-  color: #555;
-}
-
-.stepper-body {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
-  height: 48px;
-
-  border: 1px solid #bbc6cf;
-  border-radius: 6px;
-  overflow: hidden;
-  background: white;
-}
-
-.stepper-body button {
-  padding: 0;
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  min-width: 0;
-  height: 100%;
-
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-}
-
-.stepper-body > button {
-  font-size: 1.3rem;
-  background: #f5f7f9;
-  touch-action: manipulation;
-}
-
-.stepper-body > button:first-child {
-  border-right: 1px solid #dde3e8;
-}
-
-.stepper-body > button:last-child {
-  border-left: 1px solid #dde3e8;
-}
-
-.stepper-body > button:hover {
-  background: #e8eff5;
-}
-
-.stepper-body > button:active {
-  background: #d6e4ef;
-}
-
-.stepper-value {
-  position: relative;
-  min-width: 0;
-  height: 100%;
-}
-
-.stepper-value .scrubber,
-.stepper-value input {
-  box-sizing: border-box;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-
-  font: inherit;
-  font-size: 1.125rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-  color: #252525;
-  background: white;
-}
-
-.stepper-value .scrubber {
-  cursor: ew-resize;
-
-  /* Allow vertical page scrolling, but handle
-     horizontal dragging ourselves. */
-  touch-action: pan-y;
-}
-
-.stepper-value .scrubber.is-scrubbing {
-  background: #edf5fa;
-}
-
-.stepper-value input {
-  border: 0;
-  border-radius: 0;
-  padding: 0 2px;
-  appearance: textfield;
-  -moz-appearance: textfield;
-}
-
-.stepper-value input::-webkit-inner-spin-button,
-.stepper-value input::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-.stepper-value [hidden] {
-  display: none !important;
-}
-
-.stepper-body:focus-within {
-  border-color: #557d9e;
-}
-
-.stepper-body :focus-visible {
-  outline: 2px solid #557d9e;
-  outline-offset: -3px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    max-width: 800px;
 }
 
 #controls:disabled {

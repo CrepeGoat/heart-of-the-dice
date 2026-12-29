@@ -1,6 +1,12 @@
 interface DistrExports extends WebAssembly.Exports {
     memory: WebAssembly.Memory;
-    calc_probs(faces: number, keep: number, drop: number, dropHigh: boolean): number;
+    calc_probs(): number;
+    alloc_input(len: number): boolean;
+    clear_input(): void;
+    input_dn(n: number): void;
+    input_repeat_last(keep: number, drop: number, dropHigh: boolean): void;
+    input_bias_last(bias: number): void;
+    input_sum_last_n(n: number): void;
     pmf_ptr(): number;
     cdf_ptr(): number;
     ccdf_ptr(): number;
@@ -16,13 +22,23 @@ export async function loadDistributionModule() {
     const wasm = instance.exports as DistrExports;
 
     return {
-        calcProbs(faces: number, keep: number, drop = 0, dropHigh = false) {
+        calcProbs(faces: number, keep: number, drop = 0, dropHigh = false, modifier: number) {
             for (const n of [faces, keep, drop]) {
                 if (!Number.isInteger(n) || n < 0 || n > 0x7fffffff) {
                     throw new RangeError('Dice parameters must be nonnegative i32 integers');
                 }
             }
-            const status = wasm.calc_probs(faces, keep, drop, dropHigh);
+            {
+                const status = wasm.alloc_input(3);
+                if (!status) throw new Error("Distribution input failed");
+            }
+            wasm.input_dn(faces);
+            wasm.input_repeat_last(keep, drop, dropHigh);
+            wasm.input_bias_last(modifier);
+
+            const status = wasm.calc_probs();
+            wasm.clear_input();
+
             if (status !== 0) throw new Error(`Distribution calculation failed (${status})`);
             try {
                 const offset = wasm.result_offset();
@@ -43,6 +59,7 @@ export async function loadDistributionModule() {
                 ).slice();
                 return { offset, pmf, cdf, ccdf };
             } finally {
+                wasm.clear_input();
                 wasm.free_result();
             }
         },

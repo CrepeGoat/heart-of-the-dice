@@ -72,9 +72,10 @@ async function init() {
                 k,
                 Math.abs(d),
                 d > 0,
+                b
             );
 
-            chart.offset = offset + b;
+            chart.offset = offset;
             chart.pmf = pmf;
             chart.cdf = cdf;
             chart.ccdf = ccdf;

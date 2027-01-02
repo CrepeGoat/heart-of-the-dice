@@ -69,7 +69,6 @@ async function init() {
     function preset(faces: number, keep: number, drop: number) {
         controls.value = {
             groups: [{ faces, keep, drop }],
-            modifier: 0,
         };
 
         scheduleUpdate();

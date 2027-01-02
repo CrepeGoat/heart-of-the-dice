@@ -42,28 +42,34 @@ export function compileConfiguration(
     const program: Instruction[] = [];
 
     for (const { faces, keep, drop } of config.groups) {
-        program.push(
-            { op: 'die', faces },
-            {
-                op: 'repeat',
-                keep,
-                drop: Math.abs(drop),
-                dropHigh: drop > 0,
-            },
-        );
+        if (faces === 1) {
+            validateSigned(keep);
+
+            if (drop !== 0)
+                throw new Error('Cannot drop modifier dice');
+
+            program.push(
+                { op: 'die', faces: 1 },
+                { op: 'repeat', keep: 0, drop: 0, dropHigh: false },
+                { op: 'bias', bias: keep },
+            );
+        } else {
+            program.push(
+                { op: 'die', faces },
+                {
+                    op: 'repeat',
+                    keep,
+                    drop: Math.abs(drop),
+                    dropHigh: drop > 0,
+                },
+            );
+        }
     }
 
     if (config.groups.length > 1) {
         program.push({
             op: 'sum',
             count: config.groups.length,
-        });
-    }
-
-    if (config.modifier !== 0) {
-        program.push({
-            op: 'bias',
-            bias: config.modifier,
         });
     }
 

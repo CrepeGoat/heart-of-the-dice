@@ -25,7 +25,6 @@ export class DiceConfiguration extends LitElement {
     @property({ attribute: false })
     value: Configuration = {
         groups: [{ faces: 20, keep: 1, drop: 0 }],
-        modifier: 0,
     };
 
     @property({ type: Boolean })
@@ -70,7 +69,12 @@ export class DiceConfiguration extends LitElement {
         const previous = groups[index];
         const next = { ...previous, [key]: value };
 
-        // Preserve component identity when editing a group.
+        if (next.faces === 1) {
+            next.drop = 0;
+        } else {
+            next.keep = Math.max(0, next.keep);
+        }
+
         this.groupIds.set(next, this.groupId(previous));
 
         groups[index] = next;
@@ -99,83 +103,73 @@ export class DiceConfiguration extends LitElement {
         });
     }
 
-    private updateModifier(event: CustomEvent<number>) {
-        this.setValue({
-            ...this.value,
-            modifier: event.detail,
-        });
-    }
-
     private renderGroup(group: DiceGroup, index: number) {
+        const isModifier = group.faces === 1;
+
         return html`
-            <div class="dice-group">
-                <numeric-stepper
-                    label="Die type"
-                    .value=${group.faces}
-                    .values=${faces}
-                    .format=${(n: number) => `d${n}`}
-                    .disabled=${this.disabled}
-                    @value-change=${(e: CustomEvent<number>) =>
+        <div class="dice-group">
+            <numeric-stepper
+                label="Die type"
+                .value=${group.faces}
+                .values=${faces}
+                .format=${(n: number) =>
+                n === 1 ? 'mod' : `d${n}`}
+                .disabled=${this.disabled}
+                @value-change=${(e: CustomEvent<number>) =>
                 this.updateGroup(index, 'faces', e.detail)}
-                ></numeric-stepper>
+            ></numeric-stepper>
 
-                <numeric-stepper
-                    label="# kept"
-                    min="0"
-                    .value=${group.keep}
-                    .disabled=${this.disabled}
-                    @value-change=${(e: CustomEvent<number>) =>
+            <numeric-stepper
+                label=${isModifier ? 'Amount' : '# kept'}
+                .min=${isModifier ? -0x80000000 : 0}
+                .value=${group.keep}
+                .format=${(n: number) =>
+                isModifier && n > 0 ? `+${n}` : String(n)}
+                .disabled=${this.disabled}
+                @value-change=${(e: CustomEvent<number>) =>
                 this.updateGroup(index, 'keep', e.detail)}
-                ></numeric-stepper>
+            ></numeric-stepper>
 
+            ${isModifier ? html`<div></div>` : html`
                 <numeric-stepper
                     label="# dropped"
                     .value=${group.drop}
                     .disabled=${this.disabled}
                     @value-change=${(e: CustomEvent<number>) =>
-                this.updateGroup(index, 'drop', e.detail)}
+                    this.updateGroup(index, 'drop', e.detail)}
                 ></numeric-stepper>
+            `}
 
-                <button
-                    class="remove"
-                    type="button"
-                    aria-label="Remove dice group ${index + 1}"
-                    ?disabled=${this.disabled ||
+            <button
+                class="remove"
+                type="button"
+                aria-label="Remove dice group ${index + 1}"
+                ?disabled=${this.disabled ||
             this.value.groups.length === 1}
-                    @click=${() => this.removeGroup(index)}
-                >×</button>
-            </div>
-        `;
+                @click=${() => this.removeGroup(index)}
+            >×</button>
+        </div>
+    `;
     }
 
     render() {
         return html`
-            <div class="groups">
-                ${repeat(
+        <div class="groups">
+            ${repeat(
             this.value.groups,
             group => this.groupId(group),
             (group, index) => this.renderGroup(group, index),
         )}
-            </div>
+        </div>
 
-            <div class="actions">
-                <button
-                    type="button"
-                    ?disabled=${this.disabled}
-                    @click=${this.addGroup}
-                >+ Add dice</button>
-
-                <numeric-stepper
-                    class="modifier"
-                    label="Modifier"
-                    .value=${this.value.modifier}
-                    .format=${(n: number) =>
-                n > 0 ? `+${n}` : String(n)}
-                    .disabled=${this.disabled}
-                    @value-change=${this.updateModifier}
-                ></numeric-stepper>
-            </div>
-        `;
+        <div class="actions">
+            <button
+                type="button"
+                ?disabled=${this.disabled}
+                @click=${this.addGroup}
+            >+ Add dice / modifier</button>
+        </div>
+    `;
     }
 
     static styles = css`
@@ -199,16 +193,7 @@ export class DiceConfiguration extends LitElement {
         }
 
         .actions {
-            display: flex;
-            align-items: end;
-            justify-content: space-between;
-            gap: 12px;
             margin-top: 16px;
-        }
-
-        .modifier {
-            width: 180px;
-            max-width: 55%;
         }
 
         button {

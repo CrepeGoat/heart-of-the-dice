@@ -2,28 +2,13 @@ const std = @import("std");
 const probs = @import("probs_api");
 
 const gpa = std.heap.wasm_allocator;
-// One outstanding result per WASM instance.
-const Distr = probs.ProbDistribution(i32);
-const ResultType = struct { pmf: Distr, cdf: Distr, ccdf: Distr };
-var result: ?ResultType = null;
 
-export fn calc_probs(
-    faces: u32,
-    keep: u32,
-    drop: u32,
-    drop_from_high: bool,
-) u32 {
+export fn calc_probs() u32 {
     free_result();
+
     result = blk: {
-        const outcomes = probs.kdnd(
-            i32,
-            u64,
-            gpa,
-            std.math.cast(usize, faces) orelse break :blk error.WasmOverflow,
-            std.math.cast(usize, keep) orelse break :blk error.WasmOverflow,
-            std.math.cast(usize, drop) orelse break :blk error.WasmOverflow,
-            drop_from_high,
-        ) catch |err| break :blk err;
+        const outcomes = probs.compute(u32, i32, u64, gpa, input.items) catch |err|
+            break :blk err;
 
         break :blk ResultType{
             .pmf = probs.pmf(i32, u64, gpa, outcomes) catch |err| break :blk err,
@@ -31,14 +16,51 @@ export fn calc_probs(
             .ccdf = probs.ccdf(i32, u64, gpa, outcomes) catch |err| break :blk err,
         };
     } catch |err| return switch (err) {
-        error.ZeroDieFaces => 1,
+        error.InvalidInstruction => 1,
         error.OutOfMemory => 2,
         error.Overflow => 3,
         error.FloatOverflow => 4,
-        error.WasmOverflow => 5,
+        // error.WasmOverflow => 5,
     };
     return 0;
 }
+
+var input = std.ArrayList(probs.Instruction(u32, i32)).initCapacity(gpa, 0) catch @panic("zero-alloc failure");
+
+export fn alloc_input(len: usize) bool {
+    input.ensureTotalCapacityPrecise(gpa, len) catch return false;
+    return true;
+}
+
+export fn clear_input() void {
+    input.clearRetainingCapacity();
+}
+
+export fn input_dn(n: u32) void {
+    input.appendAssumeCapacity(.{ .push_die = n });
+}
+
+export fn input_repeat_last(keep: u32, drop: u32, drop_from_high: bool) void {
+    input.appendAssumeCapacity(
+        .{ .repeat_last = .{
+            .keep = keep,
+            .drop = drop,
+            .drop_from_high = drop_from_high,
+        } },
+    );
+}
+
+export fn input_bias_last(bias: i32) void {
+    input.appendAssumeCapacity(.{ .bias_last = bias });
+}
+
+export fn input_sum_last_n(len: u32) void {
+    input.appendAssumeCapacity(.{ .sum_last_n = len });
+}
+
+const Distr = probs.ProbDistribution(i32);
+const ResultType = struct { pmf: Distr, cdf: Distr, ccdf: Distr };
+var result: ?ResultType = null;
 
 export fn pmf_ptr() usize {
     return if (result) |r| @intFromPtr(r.pmf.seq.ptr) else 0;

@@ -16,36 +16,10 @@
       <button id="stat">new character stat</button>
     </div>
     <h3>full dice configuration</h3>
-    <fieldset id="controls" disabled>
-      <numeric-stepper
-        id="sides"
-        label="Die type"
-        value="20"
-        disabled
-      ></numeric-stepper>
-
-      <numeric-stepper
-        id="keep"
-        label="# kept"
-        value="1"
-        min="0"
-        disabled
-      ></numeric-stepper>
-
-      <numeric-stepper
-        id="drop"
-        label="# dropped"
-        value="0"
-        disabled
-      ></numeric-stepper>
-
-      <numeric-stepper
-        id="modifier"
-        label="Modifier"
-        value="0"
-        disabled
-      ></numeric-stepper>
-    </fieldset>
+    <dice-configuration
+      id="controls"
+      disabled
+    ></dice-configuration>
     <h2 id="dice-label"></h2>
     <p id="status" role="status">Loading calculator...</p>
     <distribution-chart id="chart"></distribution-chart>

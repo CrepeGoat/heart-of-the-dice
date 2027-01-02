@@ -157,7 +157,7 @@ pub fn compute(
                     try CDO.rollKTimesDropHigh(allocator, d, keep, drop)
                 else
                     try CDO.rollKTimesDropLow(allocator, d, keep, drop);
-            defer d.deinit(allocator);
+            d.deinit(allocator);
         },
         .bias_last => |bias| try (distr_stack.lastPtr() orelse return error.InvalidInstruction).*.biasBy(bias),
         .sum_last_n => |n| {

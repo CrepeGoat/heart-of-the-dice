@@ -28,6 +28,10 @@ export async function loadDistributionModule() {
                     throw new RangeError('Dice parameters must be nonnegative i32 integers');
                 }
             }
+            if (!Number.isInteger(modifier) || modifier < -0x80000000 || modifier > 0x7fffffff) {
+                throw new RangeError('Modifier must be a signed i32 integer');
+            }
+
             {
                 const status = wasm.alloc_input(3);
                 if (!status) throw new Error("Distribution input failed");
@@ -59,7 +63,6 @@ export async function loadDistributionModule() {
                 ).slice();
                 return { offset, pmf, cdf, ccdf };
             } finally {
-                wasm.clear_input();
                 wasm.free_result();
             }
         },

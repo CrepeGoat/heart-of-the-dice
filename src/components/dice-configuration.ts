@@ -211,6 +211,20 @@ export class DiceConfiguration extends LitElement {
             max-width: 55%;
         }
 
+        .chart-container {
+            width: 100%;
+        }
+
+        .outcome-selector {
+            box-sizing: border-box;
+            margin-bottom: 8px;
+        }
+
+        .outcome-selector numeric-stepper {
+            max-width: 180px;
+            margin-inline: auto;
+        }
+
         button {
             box-sizing: border-box;
             min-height: 44px;
@@ -247,17 +261,10 @@ export class DiceConfiguration extends LitElement {
         }
 
         @media (max-width: 650px) {
-            .dice-group {
-                grid-template-columns:
-                    repeat(2, minmax(0, 1fr));
-                gap: 10px;
-                padding-bottom: 12px;
-                border-bottom: 1px solid #ddd;
-            }
-
-            .remove {
-                justify-self: end;
-                width: 44px;
+            .outcome-selector {
+                margin-left: auto !important;
+                margin-right: 0;
+                width: min(100%, 180px) !important;
             }
         }
     `;

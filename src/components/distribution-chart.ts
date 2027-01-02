@@ -1,6 +1,7 @@
 import { LitElement, html, svg, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import type { PropertyValues } from 'lit';
+import './numeric-stepper';
 
 @customElement('distribution-chart')
 export class DistributionChart extends LitElement {
@@ -21,7 +22,7 @@ export class DistributionChart extends LitElement {
     private readonly h = 267;
     private readonly calloutHeight = 40;
     private readonly calloutGap = 8;
-    private readonly headingHeight = 30;
+    private readonly headingHeight = 0;
     private readonly padding = 8;
 
     private get upperCalloutY() {
@@ -421,6 +422,15 @@ export class DistributionChart extends LitElement {
         );
     }
 
+    private selectOutcome(event: CustomEvent<number>) {
+        const i = event.detail - this.offset;
+
+        if (i < 0 || i >= this.pmf.length) return;
+
+        this.hoveredIndex = null;
+        this.pinnedIndex = i;
+    }
+
     // Focus summary
 
     private renderSummary() {
@@ -447,13 +457,6 @@ export class DistributionChart extends LitElement {
 
         return svg`
             <g class="focus-summary">
-                <text
-                    x=${this.summaryLeft + this.summaryWidth / 2}
-                    y=${this.headingHeight / 2 + 5}
-                    text-anchor="middle"
-                    class="summary-heading"
-                >Outcome: ${outcome}</text>
-
                 <!-- Left: inclusive upper tail -->
 
                 ${this.segment(
@@ -523,7 +526,26 @@ export class DistributionChart extends LitElement {
             return nothing;
         }
 
+        const outcome = this.offset + (this.focusedIndex ?? 0);
+
         return html`
+        <div class="chart-container">
+            <div
+                class="outcome-selector"
+                style="
+                    margin-left: ${100 * this.summaryLeft / this.width}%;
+                    width: ${100 * this.summaryWidth / this.width}%;
+                "
+            >
+                <numeric-stepper
+                    label="Outcome"
+                    .value=${outcome}
+                    .min=${this.offset}
+                    .max=${this.offset + this.pmf.length - 1}
+                    @value-change=${this.selectOutcome}
+                ></numeric-stepper>
+            </div>
+
             <svg
                 viewBox="0 0 ${this.width} ${this.height}"
                 role="group"
@@ -534,7 +556,8 @@ export class DistributionChart extends LitElement {
                 ${this.renderAxes()}
                 ${this.renderSummary()}
             </svg>
-        `;
+        </div>
+    `;
     }
 
     static styles = css`
